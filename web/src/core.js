@@ -68,7 +68,9 @@ async function stretch(passcode, salt) {
 // ---------------------------------------------------------------- the phone's own lock (Face ID, fingerprint)
 // A passkey that signs nothing for us. After the phone recognises its owner it hands back 32 secret bytes (the WebAuthn
 // "prf" extension), and those open the key. The passcode keeps working beside it.
-export const bioName = () => (/iPhone/.test(navigator.userAgent) ? (Math.max(screen.width, screen.height) <= 736 ? "Touch ID" : "Face ID") : t("your fingerprint or face", "Parmak izi ya da yüz"));
+/** Safari does not report the real screen size, so it cannot be used here. Of the iPhones that can do this at all (iOS 18), only the
+ * SE has Touch ID, and it is the one with a narrow 2x display. */
+export const bioName = () => (/iPhone/.test(navigator.userAgent) ? (devicePixelRatio < 2.5 && innerWidth <= 375 ? "Touch ID" : "Face ID") : t("your fingerprint or face", "Parmak izi ya da yüz"));
 export const bioReady = async () => !!(await window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.().catch(() => false));
 const fromPrf = async (secret) => crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: utf("quold/phone-lock/v1") }, await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 /** Makes the passkey. `secret` is missing on phones that only give it when asked again. */

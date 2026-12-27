@@ -44,6 +44,9 @@ try:
     if bek=="iki": until(n,"document.body.innerText.includes('Bir kez daha')"); n.click("form button:not([type])"); n.wait_for_selector("[data-a=unbio]"); ok("ikinci dokunusla acildi",True)
     else: n.wait_for_selector("[data-screen=home]"); ok("desteklemeyen telefonda parola ile devam",n.locator("[data-a=bio]").count()==0)
     x.close()
+  # Safari hands out the visible area as the screen size, so a tall phone looks short. The name has to come out right anyway.
+  for ad,w,h,d,bek in (("Safari ekrani kisa bildirse de Face ID",375,609,3,"Face ID"),("iPhone SE'de Touch ID",375,553,2,"Touch ID")):
+    x=b.new_context(viewport={"width":w,"height":h},screen={"width":w,"height":h},device_scale_factor=d,locale="tr-TR",is_mobile=True,has_touch=True,user_agent=IPHONE); n=x.new_page(); lock(x,n); n.goto(URL+"/phone.html"); key(n,P); n.wait_for_selector("[data-screen=bio]"); ok(ad+": "+n.inner_text("h1"),bek in n.inner_text("h1")); x.close()
   ok("sayfa hatasi yok "+str(errs[:3]),not errs); b.close()
 finally: srv.kill()
 print("SONUC",len(fails),"kalan"); sys.exit(bool(fails))
