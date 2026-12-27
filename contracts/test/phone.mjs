@@ -1,7 +1,7 @@
 // Stands in for the phone in tests: prints the ABI-encoded (publicKey, signature) of a seed over a digest.
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-const require = createRequire(process.env.PHONE_MODULES ?? import.meta.url);
+const require = createRequire(new URL("../../web/package.json", import.meta.url));
 const { ml_dsa44 } = await import(pathToFileURL(require.resolve("@noble/post-quantum/ml-dsa.js")).href);
 const bytes = (h) => Uint8Array.from(Buffer.from(h.slice(2), "hex"));
 const { publicKey, secretKey } = ml_dsa44.keygen(bytes(process.argv[2]));
