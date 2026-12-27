@@ -18,7 +18,7 @@ const why = (r) => ({
   Offline: t("No connection to the phone. Try again.", "Telefona bağlanılamıyor. Tekrar dene."),
 })[r] ?? t("It did not go through. Nothing changed.", "İşlem gerçekleşmedi. Hiçbir şey değişmedi.");
 
-export function mountVault(el, { chain, connect, pairUrl, demo = false, qr }) {
+export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top = "" }) {
   let me, v, coins = 0n, pair = demo || store.get("pair"), relay, phonePk, wait = null, busy = "", note = "", form = "send", draft = {}, again;
 
   const q = (x) => esc((+formatEther(x)).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 4 }));
@@ -108,7 +108,7 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr }) {
     if (phonePk) return `${say}<h2>${t("Phone connected", "Telefon bağlı")}</h2><p>${t("Anything over the allowance is shown there first.", "Harçlığı aşan her şey önce orada görünür.")}</p>${demo ? "" : `<div><button class="text" data-a="repair">${t("Connect again", "Yeniden bağla")}</button></div>`}`;
     return `${say}<h2>${t("Scan with your phone", "Telefonunla okut")}</h2>${qr ? `<div class="qr">${qr(pairUrl(pair))}</div><p>${t("The code holds the key to this connection. Do not share a picture of it.", "Kod bu bağlantının anahtarını taşır. Resmini kimseyle paylaşma.")}</p>` : ""}`;
   };
-  function draw() { el.innerHTML = `<div class="vault ${wait || !phonePk ? "apart" : ""}"><div class="l">${left()}</div><div class="r">${right()}</div></div>`; }
+  function draw() { el.innerHTML = `<div class="vault ${wait || !phonePk ? "apart" : ""}"><div class="l">${top}${left()}</div><div class="r">${right()}</div></div>`; }
   el.addEventListener("click", async (e) => { const a = e.target.closest("[data-a]")?.dataset.a; if (a) { await acts[a](); draw(); } });
   el.addEventListener("input", (e) => { draft[e.target.name] = e.target.value; });
   el.addEventListener("submit", (e) => { e.preventDefault(); const bad = submit[e.target.dataset.f](new FormData(e.target)); if (bad) e.target.querySelector(".err").textContent = bad; });

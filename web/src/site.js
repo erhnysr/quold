@@ -1,4 +1,5 @@
 import { parseEther } from "viem";
+import { brand } from "./brand.js";
 import { demoChain } from "./chain.js";
 import { getLang, net, newPair, t } from "./core.js";
 import { langSwitch } from "./lang.js";
@@ -16,7 +17,7 @@ const say = () => {
   for (const [e, en, tr] of texts) e.textContent = t(en, tr);
   $("w1").textContent = joined ? t("Two", "İki") : t("One", "Tek"); $("w2").textContent = joined ? t("will do", "yeter") : t("won’t do", "yetmez");
   if (joined && getLang() === "en") texts.find(([e]) => e.dataset.tr === "anahtar")[0].textContent = "keys";
-  $("lock").querySelector(".lit").replaceChildren(...["p", "h1"].map((q) => { const c = $("lock").querySelector(".l>" + q).cloneNode(true); if (q === "h1") { const d = document.createElement("div"); d.className = "big"; d.append(...c.childNodes); d.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); return d; } return c; }));
+  $("lock").querySelector(".lit").replaceChildren(...["header", "p", "h1"].map((q) => { const c = $("lock").querySelector(".l>" + q).cloneNode(true); if (q === "h1") { const d = document.createElement("div"); d.className = "big"; d.append(...c.childNodes); d.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); return d; } if (q === "header") c.innerHTML = brand(); return c; }));
   $("join").textContent = joined ? t("Take it away", "Telefonu çıkar") : t("Add the phone", "Telefonu ekle");
   $("qh").textContent = broken ? t("Wallet broken, vault shut", "Cüzdan kırıldı, kasa kapalı") : t("A second key made for quantum", "Kuantuma karşı ikinci anahtar");
   $("qp").textContent = broken ? t("The phone half holds. Without its signature, nothing above the daily limit leaves.", "Telefon yarısı yerinde. O imza olmadan günlük sınırın üstünde para çıkmaz.")

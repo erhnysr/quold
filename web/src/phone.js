@@ -8,7 +8,7 @@ import { checkRequest, cleanWords, digest, entropyOf, esc, keyOf, lock, newWords
  * @param connect (onMessage, onState) => relay, or null when there is no pairing yet
  * @param demo keeps the key in memory and skips words and passcode
  */
-export function mountPhone(el, { where, connect, pairing, demo = false }) {
+export function mountPhone(el, { where, connect, pairing, demo = false, top = "" }) {
   const save = demo ? { get: () => null, set() {}, del() {} } : store;
   let key = save.get("key"); // { salt, iv, box, pk }
   let owner = save.get("owner");
@@ -69,7 +69,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false }) {
   const addr = (a) => `<code>${a.slice(0, 21)}<br>${a.slice(21)}</code>`;
 
   const screens = {
-    welcome: () => `<div class="sheet"><h1>${t("Make this phone your second key", "Bu telefonu ikinci anahtarın yap")}</h1>
+    welcome: () => `<div class="sheet">${top}<h1>${t("Make this phone your second key", "Bu telefonu ikinci anahtarın yap")}</h1>
       <p>${t("Your wallet stays as it is. When a lot of money is about to leave your vault, this phone asks you first.", "Cüzdanın aynı kalır. Kasandan büyük bir para çıkacağı zaman önce bu telefon sana sorar.")}</p>
       <div class="foot"><button data-a="make">${t("Create the key", "Anahtar oluştur")}</button><button class="text" data-a="restore">${t("I have 24 words", "24 kelimem var")}</button></div></div>`,
     words: () => `<div class="sheet"><h1>${t("Write these down", "Bunları yaz")}</h1><p>${t("On paper, in this order. They are the only way back if you lose this phone, and nobody can send them to you again.", "Kâğıda, bu sırayla. Telefonun kaybolursa tek yol bunlar ve kimse sana yeniden gönderemez.")}</p>
@@ -82,7 +82,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false }) {
     code: () => `<form class="sheet" data-f="code"><h1>${t("Choose a passcode", "Bir parola seç")}</h1><p>${t("You type it for every approval. It encrypts the key on this phone.", "Her onayda yazarsın. Telefondaki anahtarı bu parola şifreler.")}</p>
       <label>${t("At least 8 characters", "En az 8 karakter")}<input type="password" name="p" minlength="8" autocomplete="new-password" required></label><label>${t("Once more", "Bir daha yaz")}<input type="password" name="q" autocomplete="new-password" required></label>
       <p class="err" role="alert"></p><div class="foot"><button>${t("Save the key", "Anahtarı kaydet")}</button></div></form>`,
-    home: () => `<div class="sheet"><h1>${relay ? t("Nothing to approve", "Onay bekleyen yok") : t("Connect your vault", "Kasanı bağla")}</h1>
+    home: () => `<div class="sheet">${top}<h1>${relay ? t("Nothing to approve", "Onay bekleyen yok") : t("Connect your vault", "Kasanı bağla")}</h1>
       <p>${relay ? (online ? t("Keep this page open. A request appears here by itself.", "Bu sayfayı açık tut. İstek gelince kendiliğinden görünür.") : t("No connection. Trying again.", "Bağlantı yok. Yeniden deneniyor.")) : t("Open your vault on a computer and scan the code there with this phone's camera.", "Kasanı bilgisayarda aç ve oradaki kodu bu telefonun kamerasıyla okut.")}</p>
       ${owner ? `<div><b>${t("Protects", "Koruduğu cüzdan")}</b><br>${addr(owner)}</div>` : ""}
       ${log.length ? `<ul class="log">${log.slice(0, 6).map((l) => `<li><span>${l.ok ? t("Approved", "Onayladın") : t("Rejected", "Reddettin")}</span><span>${esc(l.n)} QMS</span></li>`).join("")}</ul>` : ""}</div>`,
