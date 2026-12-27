@@ -13,6 +13,10 @@
     {
       "source": "/phone",
       "destination": "/phone.html"
+    },
+    {
+      "source": "/challenge",
+      "destination": "/challenge.html"
     }
   ],
   "headers": [

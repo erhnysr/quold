@@ -56,7 +56,8 @@ label input,label textarea{margin-top:8px}
 .lockup .bot .err{color:#fff;font-weight:700;font-size:19px;min-height:0}
 .log{list-style:none;padding:0}
 .log li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.log span:last-child{font-weight:600}
+.log li>span:last-child{font-weight:600;text-align:right;flex:none}.log small{color:var(--soft);font-size:14px}.past h3{font-size:17px;letter-spacing:0;margin-bottom:10px}.past .log{max-width:560px}
+.lockup .bot button.text{background:none;color:#fff;align-self:center}
 
 /* the computer */
 .vault{--gap:4px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);min-height:100%;background:var(--deep)}

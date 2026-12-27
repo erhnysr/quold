@@ -65,6 +65,34 @@ async function stretch(passcode, salt) {
   return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 600_000 }, k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 
+// ---------------------------------------------------------------- the phone's own lock (Face ID, fingerprint)
+// A passkey that signs nothing for us. After the phone recognises its owner it hands back 32 secret bytes (the WebAuthn
+// "prf" extension), and those open the key. The passcode keeps working beside it.
+export const bioName = () => (/iPhone/.test(navigator.userAgent) ? (Math.max(screen.width, screen.height) <= 736 ? "Touch ID" : "Face ID") : t("your fingerprint or face", "Parmak izi ya da yüz"));
+export const bioReady = async () => !!(await window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.().catch(() => false));
+const fromPrf = async (secret) => crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: utf("quold/phone-lock/v1") }, await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+/** Makes the passkey. `secret` is missing on phones that only give it when asked again. */
+export async function bioMake() {
+  const salt = random(32);
+  const c = await navigator.credentials.create({ publicKey: {
+    rp: { name: "Quold" }, user: { id: random(16), name: "Quold", displayName: "Quold" }, challenge: random(32),
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", requireResidentKey: true, userVerification: "required" },
+    extensions: { prf: { eval: { first: salt } } },
+  } });
+  const prf = c.getClientExtensionResults().prf;
+  if (!prf?.enabled && !prf?.results) throw Object.assign(new Error("prf"), { reason: "NoPrf" });
+  return { id: b64(new Uint8Array(c.rawId)), salt: b64(salt), secret: prf.results?.first };
+}
+export async function bioAsk({ id, salt }) {
+  const c = await navigator.credentials.get({ publicKey: { challenge: random(32), allowCredentials: [{ type: "public-key", id: un64(id) }], userVerification: "required", extensions: { prf: { eval: { first: un64(salt) } } } } });
+  const secret = c.getClientExtensionResults().prf?.results?.first;
+  if (!secret) throw Object.assign(new Error("prf"), { reason: "NoPrf" });
+  return secret;
+}
+export async function bioLock(secret, entropy) { const iv = random(12); return { iv: b64(iv), box: b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await fromPrf(secret), entropy))) }; }
+export const bioOpen = async (bio) => new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: un64(bio.iv) }, await fromPrf(await bioAsk(bio)), un64(bio.box)));
+
 /** A pairing: where messages meet, and the key only the two devices know. It travels in the URL fragment. */
 export const newPair = () => ({ c: b64(random(16)), k: b64(random(32)) });
 export const pairToHash = (p) => `#pair=${p.c}.${p.k}`;

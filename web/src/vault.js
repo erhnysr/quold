@@ -20,7 +20,7 @@ export const why = (r) => ({
 })[r] ?? t("It did not go through. Nothing changed.", "İşlem gerçekleşmedi. Hiçbir şey değişmedi.");
 
 export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top = "" }) {
-  let me, v, coins = 0n, pair = demo || store.get("pair"), relay, phonePk, wait = null, busy = "", note = "", form = "send", draft = {}, again, move = null;
+  let me, v, coins = 0n, pair = demo || store.get("pair"), relay, phonePk, wait = null, busy = "", note = "", form = "send", draft = {}, again, move = null, past = [];
 
   const q = (x) => esc((+formatEther(x)).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 4 }));
   const load = async () => { [v, coins] = await Promise.all([chain.vaultOf(me), chain.walletBalance(me)]); };
@@ -33,6 +33,9 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
     const at = el.contains(document.activeElement) && document.activeElement.name; draw();
     if (at) el.querySelector(`[name="${at}"]`)?.focus();
   }
+  /** What was done from this computer. The network's own server only looks back a few minutes, so it is kept here. */
+  const kept = () => `past:${me}`;
+  const did = (what, hash) => { past = [{ ...what, hash, at: Date.now() }, ...past].slice(0, 30); if (!demo) store.set(kept(), past); };
   const amount = (s) => { try { const n = parseEther(String(s).trim().replace(",", ".")); return n > 0n ? n : null; } catch { return null; } };
 
   function link() {
@@ -45,14 +48,14 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
     if (!wait || m?.rid !== wait.r.rid) return;
     const w = wait;
     if (m.k === "no") { stop(); endMove(); note = why(m.why === "OtherOwner" ? "OtherOwner" : "Rejected"); return draw(); }
-    if (m.k === "yes" && /^0x[0-9a-f]{4840}$/.test(m.sig)) { stop(); relay.send({ k: "cancel", rid: m.rid }).catch(() => {}); await run(t("Confirm in your wallet", "Cüzdanından onayla"), () => w.then(m.sig), w.ok); }
+    if (m.k === "yes" && /^0x[0-9a-f]{4840}$/.test(m.sig)) { stop(); relay.send({ k: "cancel", rid: m.rid }).catch(() => {}); await run(t("Confirm in your wallet", "Cüzdanından onayla"), () => w.then(m.sig), w.ok, w.what); }
   }
   const stop = () => { clearTimeout(again); wait = null; };
   /** The phone signed a freeze by itself; this wallet sends it. */
   function frozenByPhone(m) {
     if (m.owner !== me || !v?.opened || v.frozen || typeof m.id !== "bigint" || typeof m.deadline !== "bigint" || !/^0x[0-9a-f]{4840}$/.test(m.sig)) return;
     if (busy) return void setTimeout(() => frozenByPhone(m), 1500);
-    run(t("Your phone wants to freeze the vault. Confirm in your wallet", "Telefonun kasayı dondurmak istiyor. Cüzdanından onayla"), () => chain.send("freezeByPhone", [me, m.id, m.deadline, m.sig]), t("Frozen from the phone. Every payment now needs it.", "Telefondan donduruldu. Artık her ödeme telefon istiyor."));
+    run(t("Your phone wants to freeze the vault. Confirm in your wallet", "Telefonun kasayı dondurmak istiyor. Cüzdanından onayla"), () => chain.send("freezeByPhone", [me, m.id, m.deadline, m.sig]), t("Frozen from the phone. Every payment now needs it.", "Telefondan donduruldu. Artık her ödeme telefon istiyor."), { k: "freeze" });
   }
 
   // Moving to a new phone: the new one signs first, then the old one, over the same words. Both show the code of the
@@ -72,18 +75,18 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
       ask({ kind, phoneKeyHash, id, deadline }, async (old) => {
         const hash = await chain.send("changePhone", [me, pk, sig, id, deadline, "0x", old]);
         move.relay.close(); move = null; pair = next; store.set("pair", pair); phonePk = pk; link(); return hash;
-      }, t("The new phone is the key now. The old one no longer opens anything.", "Artık anahtar yeni telefon. Eskisi hiçbir şey açamaz."));
+      }, t("The new phone is the key now. The old one no longer opens anything.", "Artık anahtar yeni telefon. Eskisi hiçbir şey açamaz."), { k: "phone" });
     }
   }
   /** Asks the phone; `then` gets its signature. */
-  function ask(r, then, ok) {
-    wait = { r: { ...r, rid: newId().toString(36), owner: me }, then, ok }; note = "";
+  function ask(r, then, ok, what) {
+    wait = { r: { ...r, rid: newId().toString(36), owner: me }, then, ok, what }; note = "";
     const post = () => relay.send({ k: "ask", r: wait.r }).catch(() => { stop(); endMove(); note = why("Offline"); draw(); });
     post(); again = setTimeout(() => { stop(); endMove(); note = why("Late"); draw(); }, 6e5); draw();
   }
-  async function run(label, f, ok) {
+  async function run(label, f, ok, what) {
     busy = label; note = ""; draw();
-    try { const hash = await f(); await load(); draft = {}; form = "send"; note = ok + (hash ? ` <a href="${esc(net.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">${t("See the transaction", "İşlemi gör")}</a>` : ""); }
+    try { const hash = await f(); did(what, hash); await load(); draft = {}; form = "send"; note = ok + (hash ? ` <a href="${esc(net.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">${t("See the transaction", "İşlemi gör")}</a>` : ""); }
     catch (e) { endMove(); note = why(reasonOf(e)); await load().catch(() => {}); }
     busy = ""; draw();
   }
@@ -93,7 +96,7 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
     open(f) {
       const limit = amount(f.get("limit")) ?? (f.get("limit").trim() === "0" ? 0n : null), first = amount(f.get("first"));
       if (limit === null || !first) return t("Enter both amounts.", "İki tutarı da yaz.");
-      ask({ kind: "Open", dailyLimit: limit }, (sig) => chain.send("open", [phonePk, limit, sig], first), t("Your vault is open.", "Kasan açıldı."));
+      ask({ kind: "Open", dailyLimit: limit }, (sig) => chain.send("open", [phonePk, limit, sig], first), t("Your vault is open.", "Kasan açıldı."), { k: "open", n: q(first) });
     },
     send(f) {
       const to = f.get("to").trim(), n = amount(f.get("amount"));
@@ -101,25 +104,25 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
       if (!n) return t("Enter an amount above zero.", "Sıfırdan büyük bir tutar yaz.");
       if (n > v.balance) return why("BadAmount");
       const a = getAddress(to), sent = `${q(n)} QMS ${t("sent.", "gönderildi.")}`;
-      if (n <= v.available) return void run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("spend", [a, n]), sent);
+      if (n <= v.available) return void run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("spend", [a, n]), sent, { k: "sent", n: q(n), to: a });
       if (!phonePk) return t("Connect your phone first.", "Önce telefonunu bağla.");
-      const s = soon(); ask({ kind: "Withdraw", to: a, amount: n, ...s }, (sig) => chain.send("withdraw", [me, a, n, s.id, s.deadline, "0x", sig]), sent);
+      const s = soon(); ask({ kind: "Withdraw", to: a, amount: n, ...s }, (sig) => chain.send("withdraw", [me, a, n, s.id, s.deadline, "0x", sig]), sent, { k: "both", n: q(n), to: a });
     },
-    add(f) { const n = amount(f.get("amount")); if (!n) return t("Enter an amount above zero.", "Sıfırdan büyük bir tutar yaz."); run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("deposit", [me], n), `${q(n)} QMS ${t("added.", "eklendi.")}`); },
+    add(f) { const n = amount(f.get("amount")); if (!n) return t("Enter an amount above zero.", "Sıfırdan büyük bir tutar yaz."); run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("deposit", [me], n), `${q(n)} QMS ${t("added.", "eklendi.")}`, { k: "add", n: q(n) }); },
     limit(f) {
       const raw = f.get("amount").trim(), n = raw === "0" ? 0n : amount(raw), ok = t("Limit changed.", "Sınır değişti.");
       if (n === null) return t("Enter an amount.", "Bir tutar yaz."); if (n === v.dailyLimit) return t("That is already the limit.", "Sınır zaten bu.");
-      if (n < v.dailyLimit) return void run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("lowerLimit", [n]), ok);
+      if (n < v.dailyLimit) return void run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("lowerLimit", [n]), ok, { k: "limit", n: q(n) });
       if (!phonePk) return t("Connect your phone first.", "Önce telefonunu bağla.");
-      const s = soon(); ask({ kind: "RaiseLimit", dailyLimit: n, ...s }, (sig) => chain.send("raiseLimit", [me, n, s.id, s.deadline, "0x", sig]), ok);
+      const s = soon(); ask({ kind: "RaiseLimit", dailyLimit: n, ...s }, (sig) => chain.send("raiseLimit", [me, n, s.id, s.deadline, "0x", sig]), ok, { k: "limit", n: q(n) });
     },
   };
   const acts = {
-    async connect() { try { me = getAddress(await chain.connect()); await load(); link(); } catch (e) { note = why(reasonOf(e)); } },
+    async connect() { try { me = getAddress(await chain.connect()); past = (!demo && store.get(kept())) || []; await load(); link(); } catch (e) { note = why(reasonOf(e)); } },
     send() { form = "send"; note = ""; }, add() { form = "add"; note = ""; }, limit() { form = "limit"; note = ""; },
     cancel() { relay.send({ k: "cancel", rid: wait.r.rid }).catch(() => {}); stop(); endMove(); note = t("Request cancelled.", "İstekten vazgeçildi."); },
-    freeze() { run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("freeze", []), t("Frozen. Every payment now needs the phone.", "Donduruldu. Artık her ödeme telefon istiyor.")); },
-    thaw() { if (!phonePk) return (note = t("Connect your phone first.", "Önce telefonunu bağla.")); const s = soon(); ask({ kind: "Unfreeze", ...s }, (sig) => chain.send("unfreeze", [me, s.id, s.deadline, "0x", sig]), t("The vault is open for small payments again.", "Kasa küçük ödemelere yeniden açık.")); },
+    freeze() { run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("freeze", []), t("Frozen. Every payment now needs the phone.", "Donduruldu. Artık her ödeme telefon istiyor."), { k: "freeze" }); },
+    thaw() { if (!phonePk) return (note = t("Connect your phone first.", "Önce telefonunu bağla.")); const s = soon(); ask({ kind: "Unfreeze", ...s }, (sig) => chain.send("unfreeze", [me, s.id, s.deadline, "0x", sig]), t("The vault is open for small payments again.", "Kasa küçük ödemelere yeniden açık."), { k: "thaw" }); },
     move() { note = ""; move = { pair: newPair() }; move.relay = connect(move.pair, onNewPhone); move.relay.send({ k: "who" }).catch(() => {}); },
     unmove() { endMove(); note = t("Your old phone is still the key.", "Anahtar hâlâ eski telefonun."); },
     repair() { pair = newPair(); store.set("pair", pair); phonePk = null; link(); },
@@ -127,6 +130,12 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
 
   const field = (name, label, extra = "") => `<label>${label}<input name="${name}" value="${esc(draft[name] ?? "")}" autocomplete="off" ${extra}></label>`;
   const num = 'inputmode="decimal" required';
+  const history = () => {
+    const name = { open: t("Opened", "Açıldı"), sent: t("Sent", "Gönderildi"), both: t("Sent, phone approved", "Gönderildi, telefon onayladı"), add: t("Added", "Eklendi"), limit: t("New limit", "Yeni sınır"), freeze: t("Frozen", "Donduruldu"), thaw: t("Unfrozen", "Donma çözüldü"), phone: t("New phone", "Yeni telefon") };
+    const when = (at) => new Date(at).toLocaleString(document.documentElement.lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const row = (p) => `<li><span><b>${name[p.k]}</b>${p.to ? ` <code>${esc(p.to.slice(0, 6))}…${esc(p.to.slice(-4))}</code>` : ""}<br><small>${when(p.at)}</small></span><span>${p.n ? `${esc(p.n)} QMS` : ""}${p.hash ? ` <a href="${esc(net.explorer)}/tx/${esc(p.hash)}" target="_blank" rel="noopener">${t("See", "Gör")}</a>` : ""}</span></li>`;
+    return past.length ? `<div class="past"><h3>${t("Done from this computer", "Bu bilgisayardan yapılanlar")}</h3><ul class="log">${past.slice(0, 5).map(row).join("")}</ul></div>` : "";
+  };
   const left = () => {
     if (!me) return `<h2>${t("Your vault opens with two keys", "Kasan iki anahtarla açılır")}</h2><p>${t("Start with the wallet you already use.", "Zaten kullandığın cüzdanla başla.")}</p><div><button data-a="connect">${t("Connect wallet", "Cüzdanı bağla")}</button></div>`;
     if (!v.opened) return `<h2>${phonePk ? t("Set the daily allowance", "Günlük harçlığı belirle") : t("Now connect your phone", "Şimdi telefonunu bağla")}</h2>${phonePk
@@ -138,7 +147,7 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
       ${form === "send" ? `<form data-f="send">${field("to", t("Recipient", "Alıcı"), 'class="mono" spellcheck="false" placeholder="0x…" required')}${field("amount", t("Amount (QMS)", "Tutar (QMS)"), num)}<p class="err" role="alert"></p><div><button ${off}>${t("Send", "Gönder")}</button></div></form>`
         : form === "add" ? `<form data-f="add">${field("amount", t("Add to the vault (QMS)", "Kasaya ekle (QMS)"), num)}<p class="err" role="alert"></p><div><button ${off}>${t("Add money", "Para ekle")}</button></div></form>`
         : `<form data-f="limit">${field("amount", t("New daily allowance (QMS)", "Yeni günlük harçlık (QMS)"), num)}<p>${t("Lowering it takes your wallet. Raising it also takes the phone.", "Düşürmek için cüzdanın yeter. Yükseltmek için telefon da gerekir.")}</p><p class="err" role="alert"></p><div><button ${off}>${t("Change the limit", "Sınırı değiştir")}</button></div></form>`}
-      <div class="acts">${form !== "send" ? `<button class="text" data-a="send">${t("Send", "Gönder")}</button>` : ""}${form !== "add" ? `<button class="text" data-a="add">${t("Add money", "Para ekle")}</button>` : ""}${form !== "limit" ? `<button class="text" data-a="limit">${t("Change the limit", "Sınırı değiştir")}</button>` : ""}<button class="text" data-a="${v.frozen ? "thaw" : "freeze"}" ${off}>${v.frozen ? t("Unfreeze", "Donmayı çöz") : t("Freeze the vault", "Kasayı dondur")}</button></div>`;
+      <div class="acts">${form !== "send" ? `<button class="text" data-a="send">${t("Send", "Gönder")}</button>` : ""}${form !== "add" ? `<button class="text" data-a="add">${t("Add money", "Para ekle")}</button>` : ""}${form !== "limit" ? `<button class="text" data-a="limit">${t("Change the limit", "Sınırı değiştir")}</button>` : ""}<button class="text" data-a="${v.frozen ? "thaw" : "freeze"}" ${off}>${v.frozen ? t("Unfreeze", "Donmayı çöz") : t("Freeze the vault", "Kasayı dondur")}</button></div>${history()}`;
   };
   const right = () => {
     const say = note ? `<p class="state" role="status">${note}</p>` : "";

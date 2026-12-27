@@ -1,8 +1,9 @@
 import { parseEther } from "viem";
 import { brand } from "./brand.js";
 import { demoChain } from "./chain.js";
-import { getLang, net, newPair, t } from "./core.js";
-import { langSwitch } from "./lang.js";
+import { net, newPair, t } from "./core.js";
+import { langSwitch, pageWords } from "./lang.js";
+import { openVault } from "./open-vault.js";
 import { mountPhone } from "./phone.js";
 import { pageRelay } from "./relay.js";
 import { mountVault } from "./vault.js";
@@ -11,12 +12,11 @@ const $ = (i) => document.getElementById(i), calm = matchMedia("(prefers-reduced
 const ease = (x) => x * x * (3 - 2 * x), clamp = (x) => Math.max(0, Math.min(1, x));
 
 // ---- words
-const texts = [...document.querySelectorAll("[data-tr]")].map((e) => [e, e.textContent, e.dataset.tr]);
+pageWords();
 let joined = false, broken = false;
 const say = () => {
-  for (const [e, en, tr] of texts) e.textContent = t(en, tr);
   $("w1").textContent = joined ? t("Two", "İki") : t("One", "Tek"); $("w2").textContent = joined ? t("will do", "yeter") : t("won’t do", "yetmez");
-  if (joined && getLang() === "en") texts.find(([e]) => e.dataset.tr === "anahtar")[0].textContent = "keys";
+  $("w3").textContent = t(joined ? "keys" : "key", "anahtar");
   $("lock").querySelector(".lit>div>div>div").replaceChildren(...["header", "p", "h1"].map((q) => { const c = $("lock").querySelector(".l>" + q).cloneNode(true); if (q === "h1") { const d = document.createElement("div"); d.className = "big"; d.append(...c.childNodes); d.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); return d; } if (q === "header") c.innerHTML = brand(); return c; }));
   $("join").textContent = joined ? t("Take it away", "Telefonu çıkar") : t("Add the phone", "Telefonu ekle");
   $("qh").textContent = broken ? t("Wallet broken, vault shut", "Cüzdan kırıldı, kasa kapalı") : t("A second key made for quantum", "Kuantuma karşı ikinci anahtar");
@@ -25,6 +25,7 @@ const say = () => {
   $("break").textContent = broken ? t("Start over", "Başa dön") : t("Break the wallet", "Cüzdanı kır");
 };
 langSwitch($("lang")); addEventListener("lang", say); if (net.vault) { $("go").hidden = false; $("contract").href = `${net.explorer}/address/${net.vault}`; }
+$("key").innerHTML = openVault.key.slice(2).match(/.{32}/g).map((r) => `<span>${r.match(/.{16}/g).map((q) => `<span>${q}</span>`).join("")}</span>`).join("");
 
 // ---- the first screen is the lock: the halves meet, then light slides out of the seam. It runs on time, not on scroll,
 // so it never waits for a finger: once by itself, on the first scroll if that comes sooner, and on the button.

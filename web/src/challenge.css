@@ -1,0 +1,23 @@
+/* The same lock, robbed in daylight: the key lies open on the dark half, the money sits behind the violet one. */
+body{background:var(--d)}
+#take{container-type:inline-size}
+.rob{min-height:100svh}
+.rob.vault .l{background:var(--d);color:#fff;justify-content:center}.rob.vault .l::after{background:var(--d)}
+.rob .mark{position:absolute;top:clamp(24px,4vw,40px)}.rob .l{padding-top:110px}
+.rob h1{font-size:clamp(44px,6cqi,96px);white-space:pre-line}
+.rob .l p{max-width:46ch;color:#cabeff}
+.key{display:block;color:#fff;font:500 1em/1.12 'JetBrains Mono',ui-monospace,monospace;letter-spacing:0;overflow-wrap:normal;user-select:all;-webkit-user-select:all}.key span{display:block}
+.rob .key{font-size:min(5cqi,7svh);color:#957dff}
+.rob .l button{background:#fff;color:var(--d)}
+.rob.vault .r{justify-content:center;overflow:clip;gap:8px;padding-left:76px}#door{will-change:transform}
+.rob .r .big{color:#fff}.rob .r .big+p{margin:10px 0 22px;font-size:19px}
+#tries{list-style:none;margin:0;padding:0}#tries li{border-top:1.5px solid #0c091a4d;padding:6px 0 18px}
+#tries button{width:100%;justify-content:space-between;gap:16px;padding:0;background:none;color:#fff;font-size:clamp(20px,2cqi,25px);text-align:left}
+#tries button span:last-child{text-decoration:underline;text-underline-offset:6px;font-size:17px;flex:none}#tries button:disabled{opacity:1}
+#tries p{color:var(--d);font-weight:500;min-height:3em}#tries code{display:block;color:var(--d);font-size:13.5px;margin-top:2px}
+.wide{padding:clamp(64px,8vw,120px) max(4vw,20px)}.wide h2{font-size:clamp(38px,5vw,80px);max-width:16ch}.wide p{margin-top:20px;max-width:60ch}
+#hand{background:#fbfbfb}#hand dl{margin-top:36px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 40px}#hand dt,#hand dd{padding:16px 0;border-top:1px solid var(--line)}#hand dt{font-weight:600}
+#open{background:var(--mist)}footer{background:var(--d);color:#fff}
+#lang{position:absolute;right:max(2vw,8px);top:clamp(16px,3.4vw,34px);z-index:2;color:#fff}
+@container (max-width:620px){.rob.vault{grid-template-rows:auto auto;min-height:0}.rob .l{padding:96px 20px 40px}.rob .mark{top:24px}.rob .key{font-size:calc((100cqi - 40px)/9.7)}.rob.vault .r{padding:72px 20px 36px}.rob h1{font-size:min(12cqi,72px)}}
+@media(max-width:620px){#hand dl{display:block}#hand dt{padding-bottom:0}#hand dd{border:0;padding-top:4px}}

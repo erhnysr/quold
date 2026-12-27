@@ -35,6 +35,8 @@ html[lang=en] #lock .r .big{font-size:clamp(76px,9.6vw,180px)}
 .bench{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:clamp(20px,4vw,64px);align-items:center;padding:clamp(32px,4vw,56px) max(4vw,20px) 0}
 #demo-vault{container-type:inline-size}#demo-vault .vault{min-height:680px}
 .case{height:740px;border:9px solid #181233;border-radius:46px;overflow:hidden}#demo-phone{height:100%}.case .phone{min-height:0}
+#take{background:var(--v);color:#fff;padding-block:clamp(64px,8vw,120px)}#take h2{font-size:clamp(44px,7vw,116px);white-space:pre-line}#take p{margin:20px 0 0;max-width:52ch;color:var(--d);font-weight:500;font-size:19px}
+#take .key{display:block;margin:clamp(28px,4vw,56px) 0;color:var(--d);font-weight:500;font-size:calc((100vw - max(8vw,40px))/19.6);line-height:1.12;overflow-wrap:normal}#take .key>span{display:block}#take .btn{background:#fff;color:var(--d)}
 .live{margin-top:clamp(56px,7vw,104px)}.live h3{font-size:clamp(29px,3.2vw,48px)}.live p{margin:14px 0 24px;max-width:56ch}.live .acts{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;font-weight:500}
 #who{background:var(--mist)}#thief{background:var(--v);color:#fff}#thief dd{color:var(--d);font-weight:500}
 dl:not(.phone dl){margin:clamp(36px,5vw,72px) 0 0}
@@ -52,4 +54,5 @@ footer{background:var(--d);color:#fff}footer p{max-width:60ch}footer .line{font-
 #lock header{top:24px}#lock .l .small{top:80px;width:min(32ch,calc(100vw - 40px))}#lock .r .small{left:20px;top:calc(var(--mid) + 76px)}#lang{top:14px}#lang button{transition:color .12s}#lock.day #lang button{color:var(--d)!important;transition-delay:.8s}#lock.day #lang :focus-visible{outline-color:var(--v)}
 #quantum .txt{width:auto;right:20px;height:auto;top:44px}#quantum p{margin:14px 0 18px}
 .bench{grid-template-columns:minmax(0,1fr);padding-inline:0}#demo-vault .vault{min-height:0}.case{width:min(380px,calc(100vw - 40px));justify-self:center}
+#take h2{font-size:min(12vw,72px)}#take .key{font-size:calc((100vw - 40px)/9.7)}#take .key span span{display:block}
 #who dl,#thief dl{display:block}#who dd,#thief dd{padding-block:0 26px}#who dt,#thief dt{padding-bottom:8px}}

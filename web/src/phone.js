@@ -1,6 +1,6 @@
 // The second key. Shows what it is about to sign, computed from the very fields it signs.
 import { bytesToHex, formatEther, keccak256 } from "viem";
-import { checkRequest, cleanWords, codeOf, digest, entropyOf, esc, freezeToHash, keyOf, lock, newId, newWords, random, sign, store, t, unlock, wordsOk } from "./core.js";
+import { bioAsk, bioLock, bioMake, bioName, bioOpen, bioReady, checkRequest, cleanWords, codeOf, digest, entropyOf, esc, freezeToHash, keyOf, lock, newId, newWords, random, sign, store, t, unlock, wordsOk } from "./core.js";
 
 /**
  * @param el where to draw
@@ -17,6 +17,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
   let handled = new Set(save.get("handled") ?? []);
   let screen = key ? "home" : "welcome";
   let words, ask, relay, online = true, demoKey, sending = false, link = "", copied = false;
+  let canBio = false, typed = false, spare = null, half = null; // spare: the entropy, only between choosing a passcode and the next screen
 
   if (demo) { demoKey = keyOf(random(32)); key = { pk: bytesToHex(demoKey.publicKey) }; screen = "home"; }
 
@@ -35,7 +36,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     if (!r || (screen === "ask" && ask.rid === r.rid)) return;
     if (owner && r.owner !== owner) return relay.send({ k: "no", rid: r.rid, why: "OtherOwner" });
     if (screen === "ask") return; // one at a time; the computer asks again
-    ask = r; screen = "ask"; draw();
+    ask = r; typed = false; screen = "ask"; draw();
   }
 
   const finish = (r, ok) => {
@@ -46,10 +47,20 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     }
   };
 
-  async function approve(passcode) {
+  /** The key's entropy, by the phone's own lock or by the passcode, whichever the form holds. */
+  const entropy = (f) => (f.has("p") ? unlock(key, f.get("p")) : bioOpen(key.bio));
+  const refused = (f, e) => (e.reason === "Offline" ? t("No connection. Try again.", "Bağlantı yok. Tekrar dene.")
+    : f.has("p") ? t("Wrong passcode. Nothing was signed.", "Parola yanlış. Hiçbir şey imzalanmadı.")
+    : t(`Not confirmed. Try again, or use your passcode.`, `Onaylanmadı. Yeniden dene ya da parolanı yaz.`));
+  /** What stands between a request and the signature: the phone's lock when it is set up, the passcode otherwise. */
+  const lockFields = (yes) => (demo ? "" : key.bio && !typed ? "" : `<label>${t("Passcode", "Parola")}<input type="password" name="p" autocomplete="current-password" required></label>`)
+    + `<p class="err" role="alert"></p><button>${key.bio && !typed && !demo ? t(`${yes[0]} with ${bioName()}`, `${bioName()} ile ${yes[1].toLocaleLowerCase("tr")}`) : t(...yes)}</button>`;
+  const swapLock = () => (key.bio && !demo ? `<button type="button" class="text" data-a="swap">${typed ? t(`Use ${bioName()}`, `${bioName()} kullan`) : t("Use the passcode", "Parolayla yap")}</button>` : "");
+
+  async function approve(f) {
     const r = ask;
     if (r.deadline && Number(r.deadline) <= Date.now() / 1000) { screen = "late"; return draw(); }
-    const k = demoKey ?? keyOf(await unlock(key, passcode));
+    const k = demoKey ?? keyOf(await entropy(f));
     const { rid, kind, ...message } = r;
     if (kind === "Open") message.phoneKeyHash = keccak256(key.pk);
     const sig = sign(digest(kind, message, where), k.secretKey);
@@ -60,12 +71,12 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
   }
 
   /** The one thing this phone may do by itself. The computer is asked to send it; the link lets any other wallet do so. */
-  async function freeze(passcode) {
-    const k = keyOf(await unlock(key, passcode));
-    const f = { owner, id: newId(), deadline: BigInt(Math.floor(Date.now() / 1000) + 85_800) };
-    f.sig = sign(digest("Freeze", f, where), k.secretKey); k.secretKey.fill(0);
-    link = new URL("app.html" + freezeToHash(f), location.href).href; copied = false;
-    relay?.send({ k: "freeze", ...f }).catch(() => {});
+  async function freeze(f) {
+    const k = keyOf(await entropy(f));
+    const z = { owner, id: newId(), deadline: BigInt(Math.floor(Date.now() / 1000) + 85_800) };
+    z.sig = sign(digest("Freeze", z, where), k.secretKey); k.secretKey.fill(0);
+    link = new URL("app.html" + freezeToHash(z), location.href).href; copied = false;
+    relay?.send({ k: "freeze", ...z }).catch(() => {});
     screen = "frozen";
   }
 
@@ -94,23 +105,24 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     code: () => `<form class="sheet" data-f="code"><h1>${t("Choose a passcode", "Bir parola seç")}</h1><p>${t("You type it for every approval. It encrypts the key on this phone.", "Her onayda yazarsın. Telefondaki anahtarı bu parola şifreler.")}</p>
       <label>${t("At least 8 characters", "En az 8 karakter")}<input type="password" name="p" minlength="8" autocomplete="new-password" required></label><label>${t("Once more", "Bir daha yaz")}<input type="password" name="q" autocomplete="new-password" required></label>
       <p class="err" role="alert"></p><div class="foot"><button>${t("Save the key", "Anahtarı kaydet")}</button></div></form>`,
+    bio: () => `<form class="sheet" data-f="bio"><h1>${t(`Approve with ${bioName()}?`, `${bioName()} ile onayla`)}</h1><p>${t("Then you do not type the passcode for every approval. The passcode keeps working.", "Her onayda parola yazmazsın. Parolan yine geçerli kalır.")}</p>
+      ${half ? `<p><b>${t("Almost done. Confirm once more.", "Az kaldı. Bir kez daha onayla.")}</b></p>` : spare ? "" : `<label>${t("Passcode", "Parola")}<input type="password" name="p" autocomplete="current-password" required></label>`}
+      <p class="err" role="alert"></p><div class="foot"><button>${half ? t("Confirm", "Onayla") : t("Turn it on", "Aç")}</button><button type="button" class="text" data-a="home">${t("Keep using the passcode", "Parolayla devam et")}</button></div></form>`,
     home: () => `<div class="sheet">${top}<h1>${relay ? t("Nothing to approve", "Onay bekleyen yok") : t("Connect your vault", "Kasanı bağla")}</h1>
       <p>${relay ? (online ? t("Keep this page open. A request appears here by itself.", "Bu sayfayı açık tut. İstek gelince kendiliğinden görünür.") : t("No connection. Trying again.", "Bağlantı yok. Yeniden deneniyor.")) : t("Open your vault on a computer and scan the code there with this phone's camera.", "Kasanı bilgisayarda aç ve oradaki kodu bu telefonun kamerasıyla okut.")}</p>
       ${owner ? `<div><b>${t("Protects", "Koruduğu cüzdan")}</b><br>${addr(owner)}</div>` : ""}
       ${log.length ? `<ul class="log">${log.slice(0, 6).map((l) => `<li><span>${l.ok ? t("Approved", "Onayladın") : t("Rejected", "Reddettin")}</span><span>${dec(l.n)} QMS</span></li>`).join("")}</ul>` : ""}
-      ${owner && !demo ? `<div class="foot"><button data-a="freeze">${t("Freeze the vault", "Kasayı dondur")}</button></div>` : ""}</div>`,
+      ${demo ? "" : `<div class="foot">${key.bio ? `<button class="text" data-a="unbio">${t("Ask for the passcode again", `${bioName()} onayını kapat`)}</button>` : canBio ? `<button class="text" data-a="bio">${t(`Approve with ${bioName()}`, `${bioName()} ile onayla`)}</button>` : ""}${owner ? `<button data-a="freeze">${t("Freeze the vault", "Kasayı dondur")}</button>` : ""}</div>`}</div>`,
     ask: () => `<div class="lockup"><div class="top"><h1>${title(ask)}</h1><dl>
         ${ask.to ? `<dt>${t("To", "Alıcı")}</dt><dd>${addr(ask.to)}</dd>` : `<dt>${t("Wallet", "Cüzdan")}</dt><dd>${addr(ask.owner)}</dd>`}
-        ${ask.kind === "Open" ? `<dt>${t("Without this phone, at most", "Bu telefon olmadan en fazla")}</dt><dd>${n(ask.dailyLimit)} ${t("a day", "günde")}</dd>` : ""}</dl>
+        ${ask.kind === "Open" ? `<dt>${t("Without this phone, at most", "Bu telefon olmadan en fazla")}</dt><dd>${t(`${n(ask.dailyLimit)} a day`, `günde ${n(ask.dailyLimit)}`)}</dd>` : ""}</dl>
         ${ask.kind === "ChangePhone" ? `<p class="code">${codeOf(ask.phoneKeyHash)}</p><p class="flag">${t("Approve only if both phones show this same code.", "Yalnızca iki telefonda da bu kod yazıyorsa onayla.")}</p>` : ""}
         ${ask.to && !known.includes(ask.to) ? `<p class="flag">${t("First time to this address", "Bu adrese ilk kez")}</p>` : ""}</div>
-      <form class="bot" data-f="yes">${demo ? "" : `<label>${t("Passcode", "Parola")}<input type="password" name="p" autocomplete="current-password" required></label>`}<p class="err" role="alert"></p>
-        <button>${t("Approve", "Onayla")}</button><button type="button" class="ghost" data-a="no">${t("Reject", "Reddet")}</button></form></div>`,
+      <form class="bot" data-f="yes">${lockFields(["Approve", "Onayla"])}<button type="button" class="ghost" data-a="no">${t("Reject", "Reddet")}</button>${swapLock()}</form></div>`,
     done: () => `<div class="lockup shut"><div class="top"><h1>${ask.kind === "ChangePhone" && mine(ask) ? t("This phone signed", "Bu telefon imzaladı") : t("Both halves signed", "İki yarı da imzaladı")}</h1><dl><dt>${ask.kind === "ChangePhone" ? (mine(ask) ? t("Now approve on the old phone", "Şimdi eski telefondan onayla") : t("Once your computer finishes, the new phone is the key", "Bilgisayarın bitirince anahtar yeni telefon olur")) : ask.kind === "Withdraw" ? t("Your computer is sending", "Bilgisayarın gönderiyor") : t("Your computer finishes the rest", "Gerisini bilgisayarın tamamlıyor")}</dt><dd>${ask.amount ? n(ask.amount) : ""}</dd></dl></div><div class="bot"><button data-a="home" style="width:100%">${t("Done", "Tamam")}</button></div></div>`,
     freeze: () => `<div class="lockup"><div class="top"><h1>${t("Freeze the vault?", "Kasa dondurulsun mu?")}</h1><dl><dt>${t("Wallet", "Cüzdan")}</dt><dd>${addr(owner)}</dd></dl>
         <p class="flag">${t("After this every payment needs this phone. Unfreezing takes both keys.", "Bundan sonra her ödeme bu telefonu ister. Çözmek için iki anahtar gerekir.")}</p></div>
-      <form class="bot" data-f="freeze"><label>${t("Passcode", "Parola")}<input type="password" name="p" autocomplete="current-password" required></label><p class="err" role="alert"></p>
-        <button>${t("Freeze", "Dondur")}</button><button type="button" class="ghost" data-a="home">${t("Back", "Geri")}</button></form></div>`,
+      <form class="bot" data-f="freeze">${lockFields(["Freeze", "Dondur"])}<button type="button" class="ghost" data-a="home">${t("Back", "Geri")}</button>${swapLock()}</form></div>`,
     frozen: () => `<div class="sheet"><h1>${t("Freeze signed", "Dondurma imzalandı")}</h1><p>${t("It still has to be sent. If your vault is open on the computer, confirm it there in your wallet.", "Şimdi gönderilmesi gerekiyor. Kasan bilgisayarda açıksa oradaki cüzdanından onayla.")}</p>
       <p>${t("Computer not at hand? Send this link to anyone with a wallet and some QMS. They only pay the network fee and cannot touch your money. It works for a day.", "Bilgisayar yanında değil mi? Bu bağlantıyı cüzdanında biraz QMS olan birine gönder. O yalnızca ağ ücretini öder, parana dokunamaz. Bir gün geçerli.")}</p>
       <div class="foot"><button data-a="share">${copied ? t("Link copied", "Bağlantı kopyalandı") : t("Send the link", "Bağlantıyı gönder")}</button><button class="text" data-a="home">${t("Done", "Tamam")}</button></div></div>`,
@@ -119,9 +131,10 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
 
   const acts = {
     make() { words = newWords(); screen = "words"; }, restore() { screen = "restore"; }, welcome() { screen = "welcome"; },
-    written() { screen = "check"; }, back() { screen = "words"; }, home() { ask = null; link = ""; screen = "home"; hello(); }, freeze() { screen = "freeze"; },
+    written() { screen = "check"; }, back() { screen = "words"; }, home() { ask = null; link = ""; spare = half = null; typed = false; screen = "home"; hello(); }, freeze() { typed = false; screen = "freeze"; },
+    swap() { typed = !typed; }, bio() { screen = "bio"; }, unbio() { delete key.bio; save.set("key", key); },
     share() { if (navigator.share) navigator.share({ url: link }).catch(() => {}); else navigator.clipboard?.writeText(link).then(() => { copied = true; draw(); }, () => {}); },
-    no() { finish(ask, false); relay.send({ k: "no", rid: ask.rid, why: "Rejected" }).catch(() => {}); ask = null; screen = "home"; },
+    no() { finish(ask, false); relay.send({ k: "no", rid: ask.rid, why: "Rejected" }).catch(() => {}); ask = null; typed = false; screen = "home"; },
   };
   const forms = {
     check: (f) => { const w = words.split(" "); if ([4, 13, 21].some((i) => cleanWords(f.get("w" + i)) !== w[i - 1])) return t("That does not match. Look at your paper again.", "Eşleşmiyor. Kâğıdına bir daha bak."); screen = "code"; },
@@ -129,14 +142,22 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     code: async (f) => {
       if (f.get("p").length < 8) return t("Use at least 8 characters.", "En az 8 karakter kullan.");
       if (f.get("p") !== f.get("q")) return t("The two do not match.", "İkisi aynı değil.");
-      const e = entropyOf(words); key = { ...(await lock(e, f.get("p"))), pk: bytesToHex(keyOf(e).publicKey) }; save.set("key", key); navigator.storage?.persist?.().catch(() => {}); words = null; screen = "home"; start();
+      const e = entropyOf(words); key = { ...(await lock(e, f.get("p"))), pk: bytesToHex(keyOf(e).publicKey) }; save.set("key", key); navigator.storage?.persist?.().catch(() => {}); words = null; screen = canBio ? "bio" : "home"; spare = canBio ? e : null; start();
     },
     yes: async (f) => {
-      try { await approve(f.get("p")); } catch (e) { return e.reason === "Offline" ? t("No connection. Try again.", "Bağlantı yok. Tekrar dene.") : t("Wrong passcode. Nothing was signed.", "Parola yanlış. Hiçbir şey imzalanmadı."); }
+      try { await approve(f); } catch (e) { return refused(f, e); }
+    },
+    bio: async (f) => {
+      try { spare ??= await unlock(key, f.get("p")); } catch { return t("Wrong passcode.", "Parola yanlış."); }
+      try {
+        const b = half ?? (await bioMake()), secret = b.secret ?? (half ? await bioAsk(b) : null);
+        if (!secret) { half = b; return; } // some phones hand the secret over only on a second, separate tap
+        key.bio = { id: b.id, salt: b.salt, ...(await bioLock(secret, spare)) }; save.set("key", key); acts.home();
+      } catch (e) { if (e.reason === "NoPrf") { canBio = false; acts.home(); return; } return t("It was not turned on. Try again.", "Açılamadı. Yeniden dene."); }
     },
   };
 
-  forms.freeze = async (f) => { try { await freeze(f.get("p")); } catch { return t("Wrong passcode. Nothing was signed.", "Parola yanlış. Hiçbir şey imzalanmadı."); } };
+  forms.freeze = async (f) => { try { await freeze(f); } catch (e) { return refused(f, e); } };
 
   function draw() { el.innerHTML = `<div class="phone" data-screen="${screen}">${screens[screen]()}</div>`; }
   el.addEventListener("click", (e) => { const a = e.target.closest("[data-a]")?.dataset.a; if (a) { acts[a](); draw(); } });
@@ -147,6 +168,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     if (problem) { f.querySelector(".err").textContent = problem; b.disabled = false; } else draw();
   });
   addEventListener("lang", draw);
+  if (!demo) bioReady().then((y) => { canBio = y; if (y && screen === "home") draw(); });
   start(); draw();
   return { restart: start, pk: key?.pk };
 }

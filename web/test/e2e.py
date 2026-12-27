@@ -1,8 +1,8 @@
 # The whole path with two separate browsers, a real chain, the real verifier and the real relay.
 import os, re, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-OUT="/tmp/quold-shots/"; URL="http://127.0.0.1:4173"; ME="0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"; FRIEND="0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"; OTHER="0x90F79bf6EB2c4f870365E785982E1f101E93b906"
-srv=subprocess.Popen(["node","server/serve.mjs"],env={**os.environ,"DIST":"/tmp/dist-local"}); time.sleep(1)
+OUT=os.environ.get("SHOTS","/tmp/quold-shots/"); URL="http://127.0.0.1:4173"; ME="0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"; FRIEND="0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"; OTHER="0x90F79bf6EB2c4f870365E785982E1f101E93b906"
+srv=subprocess.Popen(["node","server/serve.mjs"],env={**os.environ}); time.sleep(1)
 WALLET="""window.ethereum={request:async({method,params=[]})=>{if(method==='eth_requestAccounts'||method==='eth_accounts')return['%s'];
  const r=await(await fetch('http://127.0.0.1:8599',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})})).json();if(r.error)throw Object.assign(new Error(r.error.message),{code:r.error.code});return r.result},on(){}}"""%ME
 def until(g,js):
@@ -55,7 +55,7 @@ try:
   o.reload(); o.click("button:not([data-l])"); until(o,"document.querySelector('.err')?.textContent"); ok("ayni baglanti ikinci kez calismiyor","gerçekleşmedi" in o.inner_text(".err")); o.close()
   c.goto(URL+"/app"); c.click("[data-a=connect]"); c.wait_for_selector("[data-a=thaw]"); c.wait_for_selector("[data-a=move]"); thaw()
   # a new phone with a new key takes over
-  c.click("[data-a=move]"); c.wait_for_selector(".qr svg"); shot(c,"16"); c.locator(".qr").screenshot(path="/tmp/qr.png"); import cv2; url,_,_=cv2.QRCodeDetector().detectAndDecode(cv2.resize(cv2.imread("/tmp/qr.png"),None,fx=3,fy=3)); ok("QR kodu okunuyor",url.startswith(URL+"/phone") and "#pair=" in url)
+  c.click("[data-a=move]"); c.wait_for_selector(".qr svg"); shot(c,"16"); c.locator(".qr").screenshot(path=OUT+"qr.png"); import cv2; url,_,_=cv2.QRCodeDetector().detectAndDecode(cv2.resize(cv2.imread(OUT+"qr.png"),None,fx=3,fy=3)); ok("QR kodu okunuyor",url.startswith(URL+"/phone") and "#pair=" in url)
   y=b.new_context(viewport={"width":390,"height":780},locale="tr-TR").new_page(); y.on("pageerror",lambda e:errs.append(("yeni tel",str(e)))); y.goto(url); y.click("[data-a=make]"); w2=[re.sub(r"^\d+","",i).strip() for i in y.locator(".words li").all_inner_texts()]
   y.click("[data-a=written]"); [y.fill(f"[name=w{i}]",w2[i-1]) for i in (4,13,21)]; y.click("form button"); y.fill("[name=p]","yeni parola 22"); y.fill("[name=q]","yeni parola 22"); y.click("form button")
   y.wait_for_selector("[data-screen=ask]"); k1=y.inner_text(".code"); shot(y,"17"); ok("eski telefona daha soru gitmedi",m.locator("[data-screen=ask]").count()==0); y.fill("[name=p]","yeni parola 22"); y.click("form button"); y.wait_for_selector("[data-screen=done]")
