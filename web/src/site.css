@@ -14,8 +14,8 @@ html[lang=en] #lock .r .big{font-size:clamp(76px,9.6vw,180px)}
 #quantum h2{font-size:clamp(40px,5vw,82px)}#quantum p{margin:22px 0 28px;font-size:clamp(17px,1.4vw,21px);max-width:34ch;color:#cfc9e6}#quantum button{background:#fff;color:var(--d)}
 .wide{padding-inline:max(4vw,20px)}
 #try,#who,#thief,footer{padding-block:clamp(64px,8vw,120px)}
-#try h2,#who h2,#thief h2{font-size:clamp(38px,5vw,80px);max-width:16ch}
-#try p{margin-top:20px;max-width:60ch}
+#try>.wide h2,#who h2,#thief h2{font-size:clamp(38px,5vw,80px);max-width:16ch}
+#try>.wide p{margin-top:20px;max-width:60ch}
 .bench{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:clamp(20px,4vw,64px);align-items:center;padding:clamp(32px,4vw,56px) max(4vw,20px) 0}
 #demo-vault{container-type:inline-size}#demo-vault .vault{min-height:680px}
 .case{height:740px;border:9px solid #17132b;border-radius:46px;overflow:hidden}#demo-phone{height:100%}.case .phone{min-height:0}
