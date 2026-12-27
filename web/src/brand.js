@@ -1,4 +1,3 @@
-// The mark is a Q: the square frame is the vault, the loose corner is the second key.
-export const NAME = "Quold";
-const mark = '<svg viewBox="3 3 27 27" aria-hidden="true"><path d="M3 3H27V17H21V9H9V21H17V27H3Z"/><path d="M21 21H30V30H21Z"/></svg>';
-export const brand = (href) => (href ? `<a class="brand" href="${href}">${mark}${NAME}</a>` : `<div class="brand">${mark}${NAME}</div>`);
+// Every letter is cut from the same bar as the mark. The Q is the mark itself: a square frame for the vault, a loose violet corner for the second key.
+const name = '<svg viewBox="0 0 93.6 27.5" role="img" aria-label="Quold"><path d="M0 0h24v5h-24zM0 5h5v19h-5zM19 5h5v11h-5zM5 19h11v5h-11zM30.4 7h5v17h-5zM41.4 7h5v17h-5zM35.4 19h6v5h-6zM49.8 7h16v5h-16zM49.8 19h16v5h-16zM49.8 12h5v7h-5zM60.8 12h5v7h-5zM69.2 0h5v24h-5zM77.6 7h16v5h-16zM77.6 19h16v5h-16zM77.6 12h5v7h-5zM88.6 0h5v7h-5zM88.6 12h5v7h-5z"/><path class="k" d="M19 19h8v8h-8z"/></svg>';
+export const brand = (href) => (href ? `<a class="brand" href="${href}">${name}</a>` : `<div class="brand">${name}</div>`);
