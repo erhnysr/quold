@@ -1,5 +1,5 @@
-/* Only QMS colours. Deep canvas and violet are the two halves; mist is the gap between them. */
-:root{color-scheme:light;--v:#7a5cff;--d:#0c091a;--mist:#efedf8;--soft:#5b5672;--line:#d6d1ea}
+/* Only QMS colours. Deep canvas and violet are the two halves; when they lock, the dark half turns light. */
+:root{color-scheme:light;--v:#7a5cff;--d:#0c091a;--mist:#efedf8;--soft:#5b5672;--line:#d6d1ea;--deep:#2d1f78}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:#fff;color:var(--d);font:17px/1.5 'Space Grotesk',system-ui,sans-serif;overflow-x:clip}
@@ -32,13 +32,15 @@ label input,label textarea{margin-top:8px}
 .words{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;font:500 15px/1 'JetBrains Mono',monospace}
 .words li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
 .words b{font-weight:500;color:var(--soft);width:2ch;text-align:right}
-.lockup{flex:1;display:flex;flex-direction:column;background:var(--mist);--gap:22px}
+.lockup{flex:1;display:flex;flex-direction:column;background:var(--deep);--gap:22px}
 .lockup .top,.lockup .bot{position:relative;padding:28px 24px;color:#fff}
 .lockup .top{flex:1;background:var(--d);display:flex;flex-direction:column;z-index:1;margin-bottom:var(--gap);transition:margin .55s cubic-bezier(.2,.9,.25,1)}
 .lockup .top::after{content:"";position:absolute;top:calc(100% - 1px);left:60%;width:24%;height:32px;background:var(--d)}
 .lockup .bot{background:var(--v);padding-top:54px}
-.lockup .bot::before{content:"";position:absolute;top:0;left:calc(60% - 3px);width:calc(24% + 6px);height:35px;background:var(--mist)}
+.lockup .bot::before{content:"";position:absolute;top:0;left:calc(60% - 3px);width:calc(24% + 6px);height:35px;background:var(--deep)}
 .lockup.shut{--gap:3px}
+.lockup.shut .top,.lockup.shut .top::after{background:var(--mist);color:var(--d);animation:light .7s .15s cubic-bezier(.3,0,.2,1) backwards}.lockup.shut dt{color:var(--soft)}
+@keyframes light{from{background:var(--d);color:#fff}}
 .lockup h1{font-size:46px}
 .lockup dl{margin-top:22px}
 .lockup dt{font-size:15px;color:#c9c3e4;margin-top:14px}
@@ -54,7 +56,7 @@ label input,label textarea{margin-top:8px}
 .log span:last-child{font-weight:600}
 
 /* the computer */
-.vault{--gap:4px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);min-height:100%;background:var(--d)}
+.vault{--gap:4px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);min-height:100%;background:var(--deep)}
 .vault .l{position:relative;z-index:1;background:var(--mist);padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;gap:28px}
 .vault .r{background:var(--v);color:#fff;margin-left:var(--gap);transition:margin .5s cubic-bezier(.2,.9,.25,1);padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;gap:20px;position:relative}
 .vault .big{font-size:clamp(56px,11cqi,128px);font-weight:600;letter-spacing:-.06em;line-height:.9}
@@ -71,7 +73,7 @@ label input,label textarea{margin-top:8px}
 .vault .r button{color:#fff;font-size:19px;font-weight:700}
 .vault.apart{--gap:34px}
 .vault .l::after{content:"";position:absolute;z-index:1;left:calc(100% - 1px);bottom:16%;width:44px;height:96px;background:var(--mist)}
-.vault .r::before{content:"";position:absolute;left:0;bottom:calc(16% - 4px);width:48px;height:104px;background:var(--d)}
+.vault .r::before{content:"";position:absolute;left:0;bottom:calc(16% - 4px);width:48px;height:104px;background:var(--deep)}
 @container (max-width:620px){.vault{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.vault .r{margin:var(--gap) 0 0;padding-top:64px;min-height:300px}
 .vault .l::after{left:62%;bottom:auto;top:calc(100% - 1px);width:88px;height:34px}.vault .r::before{left:calc(62% - 4px);bottom:auto;top:0;width:96px;height:38px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

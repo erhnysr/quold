@@ -16,6 +16,7 @@ const say = () => {
   for (const [e, en, tr] of texts) e.textContent = t(en, tr);
   $("w1").textContent = joined ? t("Two", "İki") : t("One", "Tek"); $("w2").textContent = joined ? t("will do", "yeter") : t("won’t do", "yetmez");
   if (joined && getLang() === "en") texts.find(([e]) => e.dataset.tr === "anahtar")[0].textContent = "keys";
+  $("lock").querySelector(".lit").replaceChildren(...["p", "h1"].map((q) => { const c = $("lock").querySelector(".l>" + q).cloneNode(true); if (q === "h1") { const d = document.createElement("div"); d.className = "big"; d.append(...c.childNodes); d.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); return d; } return c; }));
   $("join").textContent = joined ? t("Take it away", "Telefonu çıkar") : t("Add the phone", "Telefonu ekle");
   $("qh").textContent = broken ? t("Wallet broken, vault shut", "Cüzdan kırıldı, kasa kapalı") : t("A second key made for quantum", "Kuantuma karşı ikinci anahtar");
   $("qp").textContent = broken ? t("The phone half holds. Without its signature, nothing above the daily limit leaves.", "Telefon yarısı yerinde. O imza olmadan günlük sınırın üstünde para çıkmaz.")
@@ -24,11 +25,11 @@ const say = () => {
 };
 langSwitch($("lang")); addEventListener("lang", say); if (net.vault) $("go").hidden = false;
 
-// ---- the first screen is the lock; scrolling joins it, scrolling back opens it
+// ---- the first screen is the lock: scrolling joins it, then light spreads from the tooth; scrolling back undoes both
 {
-  const box = $("lock"), l = box.querySelector(".l"), r = box.querySelector(".r");
+  const box = $("lock"), l = box.querySelector(".l"), r = box.querySelector(".r"), lit = box.querySelector(".lit");
   const draw = () => {
-    const W = box.clientWidth, H = box.clientHeight, tall = W <= 820, p = clamp(-$("open").getBoundingClientRect().top / ($("open").offsetHeight - H) / 0.7), k = 1 - ease(p);
+    const W = box.clientWidth, H = box.clientHeight, tall = W <= 820, at = clamp(-$("open").getBoundingClientRect().top / ($("open").offsetHeight - H)), p = clamp(at / 0.45), day = ease(clamp((at - 0.43) / 0.4)), k = 1 - ease(p);
     const g = k * (tall ? 44 : Math.min(96, W * 0.075)) + 3;
     if (tall) { const y = H / 2, T = W * 0.24, D = 46, x = W * 0.62;
       l.style.clipPath = `path('M0 0H${W}V${y - g / 2}H${x + T}V${y - g / 2 + D}H${x}V${y - g / 2}H0Z')`;
@@ -36,9 +37,10 @@ langSwitch($("lang")); addEventListener("lang", say); if (net.vault) $("go").hid
     } else { const x = W / 2, T = H * 0.2, D = Math.min(110, W * 0.075), y = H * 0.3;
       l.style.clipPath = `path('M0 0H${x - g / 2}V${y}H${x - g / 2 + D}V${y + T}H${x - g / 2}V${H}H0Z')`;
       r.style.clipPath = `path('M${x + g / 2} 0H${W}V${H}H${x + g / 2}V${y + T + 3}H${x + g / 2 + D}V${y - 3}H${x + g / 2}Z')`; }
+    lit.style.clipPath = `circle(${day * Math.hypot(W, H)}px at ${tall ? W * 0.74 : W / 2 + 40}px ${tall ? H / 2 : H * 0.4}px)`; box.classList.toggle("day", day > 0.42);
     if (joined !== p > 0.92) { joined = p > 0.92; say(); }
   };
-  $("join").onclick = () => scrollTo({ top: joined ? 0 : $("open").offsetTop + ($("open").offsetHeight - box.clientHeight) * 0.8, behavior: calm.matches ? "auto" : "smooth" });
+  $("join").onclick = () => scrollTo({ top: joined ? 0 : $("open").offsetTop + ($("open").offsetHeight - box.clientHeight) * 0.9, behavior: calm.matches ? "auto" : "smooth" });
   addEventListener("scroll", draw, { passive: true }); const ro = new ResizeObserver(draw); ro.observe(box); draw();
 }
 
