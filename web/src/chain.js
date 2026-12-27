@@ -7,6 +7,8 @@ export const abi = parseAbi([
   "function spend(address to, uint256 amount)",
   "function lowerLimit(uint96 dailyLimit)",
   "function freeze()",
+  "function freezeByPhone(address owner, uint256 id, uint256 deadline, bytes phoneSignature)",
+  "function changePhone(address owner, bytes newPublicKey, bytes newPhoneSignature, uint256 id, uint256 deadline, bytes walletSignature, bytes phoneSignature)",
   "function withdraw(address owner, address to, uint256 amount, uint256 id, uint256 deadline, bytes walletSignature, bytes phoneSignature)",
   "function raiseLimit(address owner, uint96 dailyLimit, uint256 id, uint256 deadline, bytes walletSignature, bytes phoneSignature)",
   "function unfreeze(address owner, uint256 id, uint256 deadline, bytes walletSignature, bytes phoneSignature)",

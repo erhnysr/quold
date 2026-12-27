@@ -1,9 +1,9 @@
 // The computer side: shows the vault, spends small amounts alone and asks the phone for everything else.
-import { formatEther, getAddress, isAddress, parseEther } from "viem";
+import { formatEther, getAddress, isAddress, keccak256, parseEther } from "viem";
 import { esc, net, newId, newPair, store, t } from "./core.js";
 import { reasonOf } from "./chain.js";
 
-const why = (r) => ({
+export const why = (r) => ({
   Declined: t("You declined it in your wallet.", "Cüzdanında reddettin."),
   Rejected: t("Rejected on the phone. Nothing left the vault.", "Telefondan reddedildi. Kasadan para çıkmadı."),
   OtherOwner: t("This phone protects a different wallet.", "Bu telefon başka bir cüzdanı koruyor."),
@@ -14,12 +14,13 @@ const why = (r) => ({
   BadDeadline: t("The approval ran out. Ask again.", "Onayın süresi doldu. Yeniden iste."),
   BadAmount: t("The vault does not hold that much.", "Kasada o kadar para yok."),
   PaymentFailed: t("The recipient did not accept the payment.", "Alıcı ödemeyi kabul etmedi."),
+  Kept: t("Rejected on the new phone. Your old phone is still the key.", "Yeni telefondan reddedildi. Anahtar hâlâ eski telefonun."),
   Late: t("The phone did not answer in 10 minutes. Nothing left the vault.", "Telefon 10 dakika içinde yanıt vermedi. Kasadan para çıkmadı."),
   Offline: t("No connection to the phone. Try again.", "Telefona bağlanılamıyor. Tekrar dene."),
 })[r] ?? t("It did not go through. Nothing changed.", "İşlem gerçekleşmedi. Hiçbir şey değişmedi.");
 
 export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top = "" }) {
-  let me, v, coins = 0n, pair = demo || store.get("pair"), relay, phonePk, wait = null, busy = "", note = "", form = "send", draft = {}, again;
+  let me, v, coins = 0n, pair = demo || store.get("pair"), relay, phonePk, wait = null, busy = "", note = "", form = "send", draft = {}, again, move = null;
 
   const q = (x) => esc((+formatEther(x)).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 4 }));
   const load = async () => { [v, coins] = await Promise.all([chain.vaultOf(me), chain.walletBalance(me)]); };
@@ -31,22 +32,50 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
   }
   async function onMessage(m) {
     if (m?.k === "hello" && /^0x[0-9a-f]{2624}$/.test(m.pk)) { const first = phonePk !== m.pk; phonePk = m.pk; if (first) draw(); if (wait) relay.send({ k: "ask", r: wait.r }).catch(() => {}); }
+    if (m?.k === "freeze") return frozenByPhone(m);
     if (!wait || m?.rid !== wait.r.rid) return;
     const w = wait;
-    if (m.k === "no") { stop(); note = why(m.why === "OtherOwner" ? "OtherOwner" : "Rejected"); return draw(); }
-    if (m.k === "yes" && /^0x[0-9a-f]{4840}$/.test(m.sig)) { stop(); await run(t("Confirm in your wallet", "Cüzdanından onayla"), () => w.then(m.sig), w.ok); }
+    if (m.k === "no") { stop(); endMove(); note = why(m.why === "OtherOwner" ? "OtherOwner" : "Rejected"); return draw(); }
+    if (m.k === "yes" && /^0x[0-9a-f]{4840}$/.test(m.sig)) { stop(); relay.send({ k: "cancel", rid: m.rid }).catch(() => {}); await run(t("Confirm in your wallet", "Cüzdanından onayla"), () => w.then(m.sig), w.ok); }
   }
   const stop = () => { clearTimeout(again); wait = null; };
+  /** The phone signed a freeze by itself; this wallet sends it. */
+  function frozenByPhone(m) {
+    if (m.owner !== me || !v?.opened || v.frozen || typeof m.id !== "bigint" || typeof m.deadline !== "bigint" || !/^0x[0-9a-f]{4840}$/.test(m.sig)) return;
+    if (busy) return void setTimeout(() => frozenByPhone(m), 1500);
+    run(t("Your phone wants to freeze the vault. Confirm in your wallet", "Telefonun kasayı dondurmak istiyor. Cüzdanından onayla"), () => chain.send("freezeByPhone", [me, m.id, m.deadline, m.sig]), t("Frozen from the phone. Every payment now needs it.", "Telefondan donduruldu. Artık her ödeme telefon istiyor."));
+  }
+
+  // Moving to a new phone: the new one signs first, then the old one, over the same words. Both show the code of the
+  // new key, so this computer cannot slip in a key of its own.
+  function endMove() { if (!move) return; if (move.r) move.relay.send({ k: "cancel", rid: move.r.rid }).catch(() => {}); const r = move.relay; move = null; setTimeout(() => r.close(), 1500); }
+  function onNewPhone(m) {
+    if (!move || move.sig) return;
+    if (m?.k === "hello" && /^0x[0-9a-f]{2624}$/.test(m.pk)) {
+      if (m.pk === phonePk) { endMove(); note = t("That is the phone that already protects the vault.", "Bu, kasayı zaten koruyan telefon."); return draw(); }
+      if (move.pk !== m.pk) Object.assign(move, { pk: m.pk, r: { kind: "ChangePhone", owner: me, phoneKeyHash: keccak256(m.pk), id: newId(), deadline: BigInt(Math.floor(Date.now() / 1000) + 1800), rid: newId().toString(36) } });
+      move.relay.send({ k: "ask", r: move.r }).catch(() => {}); return draw();
+    }
+    if (!move.r || m?.rid !== move.r.rid) return;
+    if (m.k === "no") { endMove(); note = why(m.why === "OtherOwner" ? "OtherOwner" : "Kept"); return draw(); }
+    if (m.k === "yes" && /^0x[0-9a-f]{4840}$/.test(m.sig)) {
+      move.sig = m.sig; const { pk, sig, r, pair: next } = move, { kind, phoneKeyHash, id, deadline } = r;
+      ask({ kind, phoneKeyHash, id, deadline }, async (old) => {
+        const hash = await chain.send("changePhone", [me, pk, sig, id, deadline, "0x", old]);
+        move.relay.close(); move = null; pair = next; store.set("pair", pair); phonePk = pk; link(); return hash;
+      }, t("The new phone is the key now. The old one no longer opens anything.", "Artık anahtar yeni telefon. Eskisi hiçbir şey açamaz."));
+    }
+  }
   /** Asks the phone; `then` gets its signature. */
   function ask(r, then, ok) {
     wait = { r: { ...r, rid: newId().toString(36), owner: me }, then, ok }; note = "";
-    const post = () => relay.send({ k: "ask", r: wait.r }).catch(() => { stop(); note = why("Offline"); draw(); });
-    post(); again = setTimeout(() => { stop(); note = why("Late"); draw(); }, 6e5); draw();
+    const post = () => relay.send({ k: "ask", r: wait.r }).catch(() => { stop(); endMove(); note = why("Offline"); draw(); });
+    post(); again = setTimeout(() => { stop(); endMove(); note = why("Late"); draw(); }, 6e5); draw();
   }
   async function run(label, f, ok) {
     busy = label; note = ""; draw();
     try { const hash = await f(); await load(); draft = {}; form = "send"; note = ok + (hash ? ` <a href="${esc(net.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">${t("See the transaction", "İşlemi gör")}</a>` : ""); }
-    catch (e) { note = why(reasonOf(e)); await load().catch(() => {}); }
+    catch (e) { endMove(); note = why(reasonOf(e)); await load().catch(() => {}); }
     busy = ""; draw();
   }
   const soon = () => ({ id: newId(), deadline: BigInt(Math.floor(Date.now() / 1000) + 600) });
@@ -79,9 +108,11 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
   const acts = {
     async connect() { try { me = getAddress(await chain.connect()); await load(); link(); } catch (e) { note = why(reasonOf(e)); } },
     send() { form = "send"; note = ""; }, add() { form = "add"; note = ""; }, limit() { form = "limit"; note = ""; },
-    cancel() { relay.send({ k: "cancel", rid: wait.r.rid }).catch(() => {}); stop(); note = t("Request cancelled.", "İstekten vazgeçildi."); },
+    cancel() { relay.send({ k: "cancel", rid: wait.r.rid }).catch(() => {}); stop(); endMove(); note = t("Request cancelled.", "İstekten vazgeçildi."); },
     freeze() { run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("freeze", []), t("Frozen. Every payment now needs the phone.", "Donduruldu. Artık her ödeme telefon istiyor.")); },
     thaw() { if (!phonePk) return (note = t("Connect your phone first.", "Önce telefonunu bağla.")); const s = soon(); ask({ kind: "Unfreeze", ...s }, (sig) => chain.send("unfreeze", [me, s.id, s.deadline, "0x", sig]), t("The vault is open for small payments again.", "Kasa küçük ödemelere yeniden açık.")); },
+    move() { note = ""; move = { pair: newPair() }; move.relay = connect(move.pair, onNewPhone); move.relay.send({ k: "who" }).catch(() => {}); },
+    unmove() { endMove(); note = t("Your old phone is still the key.", "Anahtar hâlâ eski telefonun."); },
     repair() { pair = newPair(); store.set("pair", pair); phonePk = null; link(); },
   };
 
@@ -104,11 +135,15 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
     const say = note ? `<p class="state" role="status">${note}</p>` : "";
     if (!me) return say;
     if (busy) return `<h2>${busy}</h2><p>${t("Then wait a few seconds for the network.", "Sonra ağ için birkaç saniye bekle.")}</p>`;
+    if (move && !move.sig) return move.pk
+      ? `<h2>${t("Approve on the new phone", "Yeni telefondan onayla")}</h2><p>${t("Keep the old one at hand. It will ask next and must show the same code.", "Eskisi elinin altında olsun. Sıra ona gelecek ve aynı kodu göstermeli.")}</p><div><button class="ghost" data-a="unmove">${t("Cancel", "Vazgeç")}</button></div>`
+      : `<h2>${t("Scan with the new phone", "Yeni telefonla okut")}</h2><div class="qr">${qr(pairUrl(move.pair))}</div><p>${t("Then create a new key there. You need the old phone too, right after.", "Sonra orada yeni bir anahtar oluştur. Hemen ardından eski telefon da gerekecek.")}</p><div><button class="ghost" data-a="unmove">${t("Cancel", "Vazgeç")}</button></div>`;
+    if (wait && move) return `<h2>${t("Now the old phone", "Şimdi eski telefon")}</h2><p>${t("Approve there only if both phones show the same code.", "Yalnızca iki telefonda da aynı kod yazıyorsa onayla.")}</p><div><button class="ghost" data-a="cancel">${t("Cancel", "Vazgeç")}</button></div>`;
     if (wait) return `<h2>${t("Look at your phone", "Telefonuna bak")}</h2><p>${t("It is asking you to approve. The request runs out in 10 minutes.", "Onayını istiyor. İsteğin süresi 10 dakikada dolar.")}</p><div><button class="ghost" data-a="cancel">${t("Cancel", "Vazgeç")}</button></div>`;
-    if (phonePk) return `${say}<h2>${t("Phone connected", "Telefon bağlı")}</h2><p>${t("Anything over the allowance is shown there first.", "Harçlığı aşan her şey önce orada görünür.")}</p>${demo ? "" : `<div><button class="text" data-a="repair">${t("Connect again", "Yeniden bağla")}</button></div>`}`;
+    if (phonePk) return `${say}<h2>${t("Phone connected", "Telefon bağlı")}</h2><p>${t("Anything over the allowance is shown there first.", "Harçlığı aşan her şey önce orada görünür.")}</p>${demo ? "" : `<div class="acts">${v.opened ? `<button class="text" data-a="move">${t("Move to a new phone", "Yeni telefona geç")}</button>` : ""}<button class="text" data-a="repair">${t("Connect again", "Yeniden bağla")}</button></div>`}`;
     return `${say}<h2>${t("Scan with your phone", "Telefonunla okut")}</h2>${qr ? `<div class="qr">${qr(pairUrl(pair))}</div><p>${t("The code holds the key to this connection. Do not share a picture of it.", "Kod bu bağlantının anahtarını taşır. Resmini kimseyle paylaşma.")}</p>` : ""}`;
   };
-  function draw() { el.innerHTML = `<div class="vault ${wait || !phonePk ? "apart" : ""}"><div class="l">${top}${left()}</div><div class="r">${right()}</div></div>`; }
+  function draw() { el.innerHTML = `<div class="vault ${wait || move || !phonePk ? "apart" : ""}"><div class="l">${top}${left()}</div><div class="r">${right()}</div></div>`; }
   el.addEventListener("click", async (e) => { const a = e.target.closest("[data-a]")?.dataset.a; if (a) { await acts[a](); draw(); } });
   el.addEventListener("input", (e) => { draft[e.target.name] = e.target.value; });
   el.addEventListener("submit", (e) => { e.preventDefault(); const bad = submit[e.target.dataset.f](new FormData(e.target)); if (bad) e.target.querySelector(".err").textContent = bad; });

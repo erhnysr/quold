@@ -1,7 +1,7 @@
 # The whole path with two separate browsers, a real chain, the real verifier and the real relay.
 import os, re, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-OUT="/tmp/quold-shots/"; URL="http://127.0.0.1:4173"; ME="0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"; FRIEND="0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
+OUT="/tmp/quold-shots/"; URL="http://127.0.0.1:4173"; ME="0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"; FRIEND="0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"; OTHER="0x90F79bf6EB2c4f870365E785982E1f101E93b906"
 srv=subprocess.Popen(["node","server/serve.mjs"],env={**os.environ,"DIST":"/tmp/dist-local"}); time.sleep(1)
 WALLET="""window.ethereum={request:async({method,params=[]})=>{if(method==='eth_requestAccounts'||method==='eth_accounts')return['%s'];
  const r=await(await fetch('http://127.0.0.1:8599',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})})).json();if(r.error)throw Object.assign(new Error(r.error.message),{code:r.error.code});return r.result},on(){}}"""%ME
@@ -44,6 +44,24 @@ try:
   # a second phone with another key, and the first phone restored from its 24 words
   x=b.new_context(viewport={"width":390,"height":780},locale="en-US").new_page(); x.goto(f"{URL}/phone.html#pair={pair['c']}.{pair['k']}"); x.click("[data-a=restore]"); x.fill("textarea"," ".join(w)); x.click("form button"); x.fill("[name=p]","baska parola"); x.fill("[name=q]","baska parola"); x.click("form button"); x.wait_for_selector("[data-screen=home]")
   send("30"); x.wait_for_selector("[data-screen=ask]"); x.fill("[name=p]","baska parola"); x.click("form button"); until(c,"document.querySelector('.big')?.innerText.includes('156')"); ok("24 kelimeyle yeni telefonda onay calisti",abs(bal(FRIEND)-f0-84)<1e-9)
+  # the phone freezes by itself: first through the computer, then by a link somebody else's wallet sends
+  x.close(); F="[data-f=freeze]"; P="dogru parola 1"
+  m.click("[data-a=freeze]"); shot(m,"13"); m.fill(F+" [name=p]","yanlis parola"); m.click(F+" button"); until(m,"document.querySelector('.err')?.textContent"); ok("yanlis parola dondurmuyor","yanl" in m.inner_text(".err"))
+  m.fill(F+" [name=p]",P); m.click(F+" button"); m.wait_for_selector("[data-screen=frozen]"); shot(m,"14"); c.wait_for_selector("[data-a=thaw]",timeout=30000); ok("telefon bilgisayar uzerinden dondurdu","Telefondan donduruldu" in c.inner_text("body"))
+  def thaw(): c.click("[data-a=thaw]"); m.wait_for_selector("[data-screen=ask]"); m.fill("[name=p]",P); m.click("form button"); c.wait_for_selector("[data-a=freeze]",timeout=30000); m.click("[data-a=home]")
+  thaw(); c.goto("about:blank"); m.evaluate("()=>{navigator.share=async d=>{window.gonderilen=d.url}}")
+  m.click("[data-a=freeze]"); m.fill(F+" [name=p]",P); m.click(F+" button"); m.wait_for_selector("[data-screen=frozen]"); m.click("[data-a=share]"); link=m.evaluate("window.gonderilen"); m.click("[data-a=home]")
+  oth=b.new_context(viewport={"width":1000,"height":700},locale="tr-TR"); oth.add_init_script(WALLET.replace(ME,OTHER)); o=oth.new_page(); o.on("pageerror",lambda e:errs.append(("yardimci",str(e)))); o.goto(link); shot(o,"15"); o.click("button:not([data-l])"); until(o,"document.querySelector('h1').innerText.includes('donduruldu')"); ok("baska bir cuzdan baglantiyla dondurdu",True)
+  o.reload(); o.click("button:not([data-l])"); until(o,"document.querySelector('.err')?.textContent"); ok("ayni baglanti ikinci kez calismiyor","gerçekleşmedi" in o.inner_text(".err")); o.close()
+  c.goto(URL+"/app"); c.click("[data-a=connect]"); c.wait_for_selector("[data-a=thaw]"); c.wait_for_selector("[data-a=move]"); thaw()
+  # a new phone with a new key takes over
+  c.click("[data-a=move]"); c.wait_for_selector(".qr svg"); shot(c,"16"); c.locator(".qr").screenshot(path="/tmp/qr.png"); import cv2; url,_,_=cv2.QRCodeDetector().detectAndDecode(cv2.resize(cv2.imread("/tmp/qr.png"),None,fx=3,fy=3)); ok("QR kodu okunuyor",url.startswith(URL+"/phone") and "#pair=" in url)
+  y=b.new_context(viewport={"width":390,"height":780},locale="tr-TR").new_page(); y.on("pageerror",lambda e:errs.append(("yeni tel",str(e)))); y.goto(url); y.click("[data-a=make]"); w2=[re.sub(r"^\d+","",i).strip() for i in y.locator(".words li").all_inner_texts()]
+  y.click("[data-a=written]"); [y.fill(f"[name=w{i}]",w2[i-1]) for i in (4,13,21)]; y.click("form button"); y.fill("[name=p]","yeni parola 22"); y.fill("[name=q]","yeni parola 22"); y.click("form button")
+  y.wait_for_selector("[data-screen=ask]"); k1=y.inner_text(".code"); shot(y,"17"); ok("eski telefona daha soru gitmedi",m.locator("[data-screen=ask]").count()==0); y.fill("[name=p]","yeni parola 22"); y.click("form button"); y.wait_for_selector("[data-screen=done]")
+  m.wait_for_selector("[data-screen=ask]"); k2=m.inner_text(".code"); shot(m,"18"); shot(c,"19"); ok("iki telefonda ayni kod "+k1,k1==k2 and len(k1)==19); m.fill("[name=p]",P); m.click("form button")
+  until(c,"document.body.innerText.includes('Artık anahtar yeni telefon')"); y.click("[data-a=home]"); m.click("[data-a=home]"); shot(c,"20")
+  send("30"); y.wait_for_selector("[data-screen=ask]"); ok("istek artik yalniz yeni telefona gidiyor",m.locator("[data-screen=ask]").count()==0); y.fill("[name=p]","yeni parola 22"); y.click("form button"); until(c,"document.querySelector('.big')?.innerText.includes('126')"); ok("yeni telefonun onayi gecti",abs(bal(FRIEND)-f0-114)<1e-9)
   ok("kenardan tasma yok",m.evaluate("document.documentElement.scrollWidth")<=390)
   print("tarayici hatalari:",errs[:6])
   b.close()

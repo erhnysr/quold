@@ -19,6 +19,7 @@ const TYPES = {
   RaiseLimit: "address owner,uint96 dailyLimit,uint256 id,uint256 deadline",
   Freeze: "address owner,uint256 id,uint256 deadline",
   Unfreeze: "address owner,uint256 id,uint256 deadline",
+  ChangePhone: "address owner,bytes32 phoneKeyHash,uint256 id,uint256 deadline",
 };
 const fields = (s) => s.split(",").map((f) => ({ type: f.split(" ")[0], name: f.split(" ")[1] }));
 
@@ -94,8 +95,18 @@ export function checkRequest(r, now = Date.now() / 1000) {
   const base = { kind: r.kind, rid: r.rid, owner, id: r.id, deadline: r.deadline };
   if (r.kind === "Withdraw") return isAddress(r.to ?? "") && uint(r.amount, 128) && r.amount > 0n ? { ...base, to: getAddress(r.to), amount: r.amount } : null;
   if (r.kind === "RaiseLimit") return uint(r.dailyLimit, 96) ? { ...base, dailyLimit: r.dailyLimit } : null;
+  if (r.kind === "ChangePhone") return /^0x[0-9a-f]{64}$/.test(r.phoneKeyHash ?? "") ? { ...base, phoneKeyHash: r.phoneKeyHash } : null;
   return r.kind === "Unfreeze" ? base : null;
 }
+/** Shown on both phones when the key moves. 64 bits, so a computer cannot search for a key of its own with the same code. */
+export const codeOf = (hash) => hash.slice(2, 18).toUpperCase().match(/.{4}/g).join(" ");
+
+/** A freeze the phone signed, as a link any wallet can send. It holds nothing secret: all it can do is freeze. */
+export const freezeToHash = (f) => `#freeze=${f.owner}.${f.id.toString(16)}.${f.deadline}.${b64(hexToBytes(f.sig))}`;
+export const freezeFromHash = (h) => {
+  const m = /^#freeze=(0x[0-9a-fA-F]{40})\.([0-9a-f]{1,64})\.(\d{1,12})\.([\w-]{3227})$/.exec(h);
+  return m && isAddress(m[1]) ? { owner: getAddress(m[1]), id: BigInt("0x" + m[2]), deadline: BigInt(m[3]), sig: bytesToHex(un64(m[4])) } : null;
+};
 export const newId = () => BigInt(bytesToHex(random(16)));
 
 // ---------------------------------------------------------------- small shared things

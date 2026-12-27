@@ -6,7 +6,7 @@ const other = { computer: "phone", phone: "computer" };
 /** Over the network. What was posted before this device joined is skipped: whatever is still open is asked again after `hello`.
  * `onMessage` gets opened messages; anything that does not open is dropped. */
 export function httpRelay(pair, side, onMessage, onState = () => {}) {
-  let after = 0, stop = false, joined = false, timer, ready;
+  let after = 0, stop = false, joined = false, last = Date.now(), timer, ready;
   const first = new Promise((r) => (ready = r));
   const url = `/api/relay/${pair.c}`;
   const poll = async () => {
@@ -19,16 +19,17 @@ export function httpRelay(pair, side, onMessage, onState = () => {}) {
         if (!joined) continue;
         let msg;
         try { msg = await open(pair, other[side], m.box); } catch { continue; }
+        last = Date.now();
         if (!stop) onMessage(msg);
       }
       if (!joined) { joined = true; ready(); }
     } catch { onState(false); }
-    if (!stop) timer = setTimeout(poll, document.hidden ? 5000 : 1200);
+    if (!stop) timer = setTimeout(poll, document.hidden ? 5000 : Date.now() - last < 18e4 ? 1200 : 3000);
   };
   poll();
   return {
     async send(msg) {
-      await first;
+      await first; last = Date.now();
       const r = await fetch(`${url}?from=${side}`, { method: "POST", body: await seal(pair, side, msg) });
       if (!r.ok) throw Object.assign(new Error("relay"), { reason: "Offline" });
     },
