@@ -79,7 +79,7 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr }) {
   const acts = {
     async connect() { try { me = getAddress(await chain.connect()); await load(); link(); } catch (e) { note = why(reasonOf(e)); } },
     send() { form = "send"; note = ""; }, add() { form = "add"; note = ""; }, limit() { form = "limit"; note = ""; },
-    cancel() { relay.send({ k: "cancel", rid: wait.r.rid }).catch(() => {}); stop(); note = t("Request withdrawn.", "İstek geri çekildi."); },
+    cancel() { relay.send({ k: "cancel", rid: wait.r.rid }).catch(() => {}); stop(); note = t("Request cancelled.", "İstekten vazgeçildi."); },
     freeze() { run(t("Confirm in your wallet", "Cüzdanından onayla"), () => chain.send("freeze", []), t("Frozen. Every payment now needs the phone.", "Donduruldu. Artık her ödeme telefon istiyor.")); },
     thaw() { if (!phonePk) return (note = t("Connect your phone first.", "Önce telefonunu bağla.")); const s = soon(); ask({ kind: "Unfreeze", ...s }, (sig) => chain.send("unfreeze", [me, s.id, s.deadline, "0x", sig]), t("The vault is open for small payments again.", "Kasa küçük ödemelere yeniden açık.")); },
     repair() { pair = newPair(); store.set("pair", pair); phonePk = null; link(); },
@@ -104,7 +104,7 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr }) {
     const say = note ? `<p class="state" role="status">${note}</p>` : "";
     if (!me) return say;
     if (busy) return `<h2>${busy}</h2><p>${t("Then wait a few seconds for the network.", "Sonra ağ için birkaç saniye bekle.")}</p>`;
-    if (wait) return `<h2>${t("Look at your phone", "Telefonuna bak")}</h2><p>${t("It is asking you to approve. The request runs out in 10 minutes.", "Onayını istiyor. İsteğin süresi 10 dakikada dolar.")}</p><div><button class="ghost" data-a="cancel">${t("Withdraw the request", "İsteği geri çek")}</button></div>`;
+    if (wait) return `<h2>${t("Look at your phone", "Telefonuna bak")}</h2><p>${t("It is asking you to approve. The request runs out in 10 minutes.", "Onayını istiyor. İsteğin süresi 10 dakikada dolar.")}</p><div><button class="ghost" data-a="cancel">${t("Cancel", "Vazgeç")}</button></div>`;
     if (phonePk) return `${say}<h2>${t("Phone connected", "Telefon bağlı")}</h2><p>${t("Anything over the allowance is shown there first.", "Harçlığı aşan her şey önce orada görünür.")}</p>${demo ? "" : `<div><button class="text" data-a="repair">${t("Connect again", "Yeniden bağla")}</button></div>`}`;
     return `${say}<h2>${t("Scan with your phone", "Telefonunla okut")}</h2>${qr ? `<div class="qr">${qr(pairUrl(pair))}</div><p>${t("The code holds the key to this connection. Do not share a picture of it.", "Kod bu bağlantının anahtarını taşır. Resmini kimseyle paylaşma.")}</p>` : ""}`;
   };
