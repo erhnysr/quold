@@ -51,7 +51,7 @@ langSwitch($("lang")); addEventListener("lang", say); if (net.vault) $("go").hid
   const paint = () => {
     x.clearRect(0, 0, W, H);
     for (const [a, b, s, left, dx, dy, wait] of dots) { const e = left ? ease(clamp((v - wait) / 0.65)) : 0, z = (left === null ? 0.2 : 0.3 + 0.62 * s) * cell * (1 - 0.62 * e);
-      x.globalAlpha = left === null ? 0.5 : (0.35 + 0.65 * s) * (1 - 0.72 * e); x.fillStyle = left === null ? "#3a3160" : left ? "#fff" : "#8a6fff"; x.fillRect(a + (cell - z) / 2 + (dx || 0) * e, b + (cell - z) / 2 + (dy || 0) * e, z, z); }
+      x.globalAlpha = left === null ? 0.5 : (0.35 + 0.65 * s) * (1 - 0.72 * e); x.fillStyle = left === null ? "#312566" : left ? "#fff" : "#957dff"; x.fillRect(a + (cell - z) / 2 + (dx || 0) * e, b + (cell - z) / 2 + (dy || 0) * e, z, z); }
     x.globalAlpha = 1;
   };
   const build = () => {
