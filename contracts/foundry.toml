@@ -1,0 +1,26 @@
+[profile.default]
+src = "src"
+test = "test"
+libs = ["lib"]
+evm_version = "cancun"
+optimizer = true
+# The ML-DSA kernels keep their lane constants as literals only at high runs.
+optimizer_runs = 1000000
+via_ir = true
+ffi = true
+remappings = [
+  "@openzeppelin/=lib/openzeppelin/",
+  "forge-std/=lib/forge-std/src/",
+  "solidity-pqc/=lib/solidity-pqc/",
+  "sstore2/=lib/sstore2/",
+  "InterfaceVerifier/=lib/InterfaceVerifier/",
+]
+fs_permissions = [{ access = "read", path = "./lib/solidity-pqc/helpers" }]
+
+[fuzz]
+runs = 512
+
+[invariant]
+runs = 128
+depth = 80
+fail_on_revert = false
