@@ -10,6 +10,7 @@ export const net = {
   name: env.VITE_CHAIN_NAME ?? "QMS Testnet",
   rpc: env.VITE_RPC ?? "https://rpc.testnet.qms.finance",
   explorer: env.VITE_EXPLORER ?? "https://testnet.qmsscan.io",
+  faucet: env.VITE_FAUCET ?? "https://faucet.testnet.qms.finance",
   vault: env.VITE_VAULT ?? "",
 };
 
