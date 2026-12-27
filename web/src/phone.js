@@ -70,7 +70,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
   }
 
   const mine = (r) => r.phoneKeyHash === keccak256(key.pk);
-  const n = (x) => esc(formatEther(x)) + " QMS";
+  const dec = (s) => esc(String(s).replace(".", t(".", ","))), n = (x) => dec(formatEther(x)) + " QMS";
   const title = (r) => ({
     Withdraw: () => t(`Send ${n(r.amount)}?`, `${n(r.amount)} gönderilsin mi?`),
     Open: () => t("Protect this vault?", "Bu kasa korunsun mu?"),
@@ -84,7 +84,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     welcome: () => `<div class="sheet">${top}<h1>${t("Make this phone your second key", "Bu telefonu ikinci anahtarın yap")}</h1>
       <p>${t("Your wallet stays as it is. When a lot of money is about to leave your vault, this phone asks you first.", "Cüzdanın aynı kalır. Kasandan büyük bir para çıkacağı zaman önce bu telefon sana sorar.")}</p>
       <div class="foot"><button data-a="make">${t("Create the key", "Anahtar oluştur")}</button><button class="text" data-a="restore">${t("I have 24 words", "24 kelimem var")}</button></div></div>`,
-    words: () => `<div class="sheet"><h1>${t("Write these down", "Bunları yaz")}</h1><p>${t("On paper, in this order. They are the only way back if you lose this phone, and nobody can send them to you again.", "Kâğıda, bu sırayla. Telefonun kaybolursa tek yol bunlar ve kimse sana yeniden gönderemez.")}</p>
+    words: () => `<div class="sheet"><h1>${t("Write these down", "Bunları yaz")}</h1><p>${t("On paper, in this order. They are the only way back if you lose this phone or its browser data is cleared, and nobody can send them to you again.", "Kâğıda, bu sırayla. Telefonun kaybolursa ya da tarayıcı verisi silinirse tek yol bunlar. Kimse sana yeniden gönderemez.")}</p>
       <ol class="words">${words.split(" ").map((w, i) => `<li><b>${i + 1}</b>${w}</li>`).join("")}</ol><div class="foot"><button data-a="written">${t("I wrote them down", "Yazdım")}</button></div></div>`,
     check: () => `<form class="sheet" data-f="check"><h1>${t("Check your paper", "Kâğıdını kontrol et")}</h1>
       ${[4, 13, 21].map((i) => `<label>${t(`Word ${i}`, `${i}. kelime`)}<input class="mono" name="w${i}" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>`).join("")}
@@ -97,7 +97,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     home: () => `<div class="sheet">${top}<h1>${relay ? t("Nothing to approve", "Onay bekleyen yok") : t("Connect your vault", "Kasanı bağla")}</h1>
       <p>${relay ? (online ? t("Keep this page open. A request appears here by itself.", "Bu sayfayı açık tut. İstek gelince kendiliğinden görünür.") : t("No connection. Trying again.", "Bağlantı yok. Yeniden deneniyor.")) : t("Open your vault on a computer and scan the code there with this phone's camera.", "Kasanı bilgisayarda aç ve oradaki kodu bu telefonun kamerasıyla okut.")}</p>
       ${owner ? `<div><b>${t("Protects", "Koruduğu cüzdan")}</b><br>${addr(owner)}</div>` : ""}
-      ${log.length ? `<ul class="log">${log.slice(0, 6).map((l) => `<li><span>${l.ok ? t("Approved", "Onayladın") : t("Rejected", "Reddettin")}</span><span>${esc(l.n)} QMS</span></li>`).join("")}</ul>` : ""}
+      ${log.length ? `<ul class="log">${log.slice(0, 6).map((l) => `<li><span>${l.ok ? t("Approved", "Onayladın") : t("Rejected", "Reddettin")}</span><span>${dec(l.n)} QMS</span></li>`).join("")}</ul>` : ""}
       ${owner && !demo ? `<div class="foot"><button data-a="freeze">${t("Freeze the vault", "Kasayı dondur")}</button></div>` : ""}</div>`,
     ask: () => `<div class="lockup"><div class="top"><h1>${title(ask)}</h1><dl>
         ${ask.to ? `<dt>${t("To", "Alıcı")}</dt><dd>${addr(ask.to)}</dd>` : `<dt>${t("Wallet", "Cüzdan")}</dt><dd>${addr(ask.owner)}</dd>`}
@@ -129,7 +129,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     code: async (f) => {
       if (f.get("p").length < 8) return t("Use at least 8 characters.", "En az 8 karakter kullan.");
       if (f.get("p") !== f.get("q")) return t("The two do not match.", "İkisi aynı değil.");
-      const e = entropyOf(words); key = { ...(await lock(e, f.get("p"))), pk: bytesToHex(keyOf(e).publicKey) }; save.set("key", key); words = null; screen = "home"; start();
+      const e = entropyOf(words); key = { ...(await lock(e, f.get("p"))), pk: bytesToHex(keyOf(e).publicKey) }; save.set("key", key); navigator.storage?.persist?.().catch(() => {}); words = null; screen = "home"; start();
     },
     yes: async (f) => {
       try { await approve(f.get("p")); } catch (e) { return e.reason === "Offline" ? t("No connection. Try again.", "Bağlantı yok. Tekrar dene.") : t("Wrong passcode. Nothing was signed.", "Parola yanlış. Hiçbir şey imzalanmadı."); }

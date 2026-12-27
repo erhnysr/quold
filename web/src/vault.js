@@ -24,6 +24,15 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
 
   const q = (x) => esc((+formatEther(x)).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 4 }));
   const load = async () => { [v, coins] = await Promise.all([chain.vaultOf(me), chain.walletBalance(me)]); };
+  /** Money can arrive while the person is elsewhere, at the faucet for one. Looks again when they come back. */
+  async function fresh() {
+    if (!v || busy || document.hidden) return;
+    const seen = () => [v.balance, v.available, v.dailyLimit, v.frozen, v.opened, coins].join(), before = seen();
+    await load().catch(() => {});
+    if (busy || seen() === before) return;
+    const at = el.contains(document.activeElement) && document.activeElement.name; draw();
+    if (at) el.querySelector(`[name="${at}"]`)?.focus();
+  }
   const amount = (s) => { try { const n = parseEther(String(s).trim().replace(",", ".")); return n > 0n ? n : null; } catch { return null; } };
 
   function link() {
@@ -147,6 +156,6 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
   el.addEventListener("click", async (e) => { const a = e.target.closest("[data-a]")?.dataset.a; if (a) { await acts[a](); draw(); } });
   el.addEventListener("input", (e) => { draft[e.target.name] = e.target.value; });
   el.addEventListener("submit", (e) => { e.preventDefault(); const bad = submit[e.target.dataset.f](new FormData(e.target)); if (bad) e.target.querySelector(".err").textContent = bad; });
-  addEventListener("lang", draw); draw();
+  addEventListener("lang", draw); addEventListener("focus", fresh); document.addEventListener("visibilitychange", fresh); draw();
   return { connect: () => acts.connect().then(draw), fill(f, d) { form = f; draft = { ...d }; draw(); }, submit: () => el.querySelector("form")?.requestSubmit(), get state() { return v; } };
 }
