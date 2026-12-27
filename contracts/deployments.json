@@ -1,0 +1,1 @@
+{ "network": "QMS testnet", "chainId": 19480, "deployedAt": "2026-12-27", "helper": "0x2901871687bf7e0aee8d66d0a5c020cc1d90261d", "dilithium": "0x4837225d033e734b88511f4b3d5bdbeb826d1254", "verifier": "0x7623ddd8d987c843bae87b2a87953629e7aa7173", "vault": "0xd08a68656c6457c1b73a902092e0727702a977ab",  "audited": false }
