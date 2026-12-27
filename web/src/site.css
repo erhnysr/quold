@@ -1,5 +1,5 @@
 #open{height:210svh}
-#lock{position:sticky;top:0;height:100svh;min-height:560px;overflow:hidden;background:var(--mint)}
+#lock{position:sticky;top:0;height:100svh;min-height:560px;overflow:hidden;background:var(--mist)}
 #lock .s{position:absolute;inset:0;color:#fff}#lock .l{background:var(--d)}#lock .r{background:var(--v)}
 #lock .big{position:absolute;font-size:clamp(76px,11.4vw,210px);font-weight:600;letter-spacing:-.06em;line-height:.86;white-space:nowrap}
 #lock .l .big{left:max(4vw,18px);bottom:6vh}#lock .r .big{left:calc(50% + 6.5vw);bottom:6vh}
