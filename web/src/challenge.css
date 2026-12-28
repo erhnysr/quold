@@ -18,6 +18,6 @@ body{background:var(--d)}
 .wide{padding:clamp(64px,8vw,120px) max(4vw,20px)}.wide h2{font-size:clamp(38px,5vw,80px);max-width:16ch}.wide p{margin-top:20px;max-width:60ch}
 #hand{background:#fbfbfb}#hand dl{margin-top:36px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 40px}#hand dt,#hand dd{padding:16px 0;border-top:1px solid var(--line)}#hand dt{font-weight:600}
 #open{background:var(--mist)}footer{background:var(--d);color:#fff}
-#lang{position:absolute;right:max(2vw,8px);top:clamp(16px,3.4vw,34px);z-index:2;color:#fff}
+#lang{position:absolute;right:max(2vw,8px);top:clamp(16px,3.4vw,34px);z-index:2}
 @container (max-width:620px){.rob.vault{grid-template-rows:auto auto;min-height:0}.rob .l{padding:96px 20px 40px}.rob .mark{top:24px}.rob .key{font-size:calc((100cqi - 40px)/9.7)}.rob.vault .r{padding:72px 20px 36px}.rob h1{font-size:min(12cqi,72px)}}
 @media(max-width:620px){#hand dl{display:block}#hand dt{padding-bottom:0}#hand dd{border:0;padding-top:4px}}

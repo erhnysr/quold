@@ -24,7 +24,7 @@ const say = () => {
     : t("Half of the lock is your wallet. The other half is an ML-DSA key on your phone, the NIST standard for signatures that quantum computers are not expected to break.", "Kilidin bir yarısı cüzdanın. Öbür yarısı telefonundaki ML-DSA anahtarı: kuantum bilgisayarların kırması beklenmeyen, NIST standardı bir imza.");
   $("break").textContent = broken ? t("Start over", "Başa dön") : t("Break the wallet", "Cüzdanı kır");
 };
-langSwitch($("lang")); addEventListener("lang", say); if (net.vault) { $("go").hidden = false; $("contract").href = `${net.explorer}/address/${net.vault}`; }
+langSwitch($("lang")); addEventListener("lang", say); if (net.vault) { $("go").hidden = false; document.querySelectorAll(".contract").forEach((a) => { a.href = `${net.explorer}/address/${net.vault}`; }); } else document.querySelector("footer .contract").remove();
 $("key").innerHTML = openVault.key.slice(2).match(/.{32}/g).map((r) => `<span>${r.match(/.{16}/g).map((q) => `<span>${q}</span>`).join("")}</span>`).join("");
 
 // ---- the first screen is the lock: the halves meet, then light slides out of the seam. It runs on time, not on scroll,
