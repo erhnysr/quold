@@ -1,6 +1,7 @@
 // The second key. Shows what it is about to sign, computed from the very fields it signs.
 import { bytesToHex, formatEther, keccak256 } from "viem";
 import { bioAsk, bioLock, bioMake, bioName, bioOpen, bioReady, checkRequest, cleanWords, codeOf, digest, entropyOf, esc, freezeToHash, keyOf, lock, newId, newWords, random, sign, store, t, unlock, wordsOk } from "./core.js";
+import { keyway } from "./key.js";
 
 /**
  * @param el where to draw
@@ -17,6 +18,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
   let handled = new Set(save.get("handled") ?? []);
   let screen = key ? "home" : "welcome";
   let words, ask, relay, online = true, demoKey, sending = false, link = "", copied = false;
+  let way = null, plain = false; // the key to slide, made once and put into each question; plain: its pictures did not load
   let canBio = false, typed = false, spare = null, half = null; // spare: the entropy, only between choosing a passcode and the next screen
 
   if (demo) { demoKey = keyOf(random(32)); key = { pk: bytesToHex(demoKey.publicKey) }; screen = "home"; }
@@ -53,8 +55,9 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     : f.has("p") ? t("Wrong passcode. Nothing was signed.", "Parola yanlış. Hiçbir şey imzalanmadı.")
     : t(`Not confirmed. Try again, or use your passcode.`, `Onaylanmadı. Yeniden dene ya da parolanı yaz.`));
   /** What stands between a request and the signature: the phone's lock when it is set up, the passcode otherwise. */
-  const lockFields = (yes) => (demo ? "" : key.bio && !typed ? "" : `<label>${t("Passcode", "Parola")}<input type="password" name="p" autocomplete="current-password" required></label>`)
-    + `<p class="err" role="alert"></p><button>${key.bio && !typed && !demo ? t(`${yes[0]} with ${bioName()}`, `${bioName()} ile ${yes[1].toLocaleLowerCase("tr")}`) : t(...yes)}</button>`;
+  const slides = () => !plain && (demo || (key.bio && !typed));
+  const lockFields = (yes, slide = false) => (slide ? `<div data-key></div><p class="hint">${t("Slide the key to approve", "Onay için anahtarı it")}</p>` : demo || (key.bio && !typed) ? "" : `<label>${t("Passcode", "Parola")}<input type="password" name="p" autocomplete="current-password" required></label>`)
+    + `<p class="err" role="alert"></p><button${slide ? ' class="tap"' : ""}>${key.bio && !typed && !demo ? t(`${yes[0]} with ${bioName()}`, `${bioName()} ile ${yes[1].toLocaleLowerCase("tr")}`) : t(...yes)}</button>`;
   const swapLock = () => (key.bio && !demo ? `<button type="button" class="text" data-a="swap">${typed ? t(`Use ${bioName()}`, `${bioName()} kullan`) : t("Use the passcode", "Parolayla yap")}</button>` : "");
 
   async function approve(f) {
@@ -118,7 +121,7 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
         ${ask.kind === "Open" ? `<dt>${t("Without this phone, at most", "Bu telefon olmadan en fazla")}</dt><dd>${t(`${n(ask.dailyLimit)} a day`, `günde ${n(ask.dailyLimit)}`)}</dd>` : ""}</dl>
         ${ask.kind === "ChangePhone" ? `<p class="code">${codeOf(ask.phoneKeyHash)}</p><p class="flag">${t("Approve only if both phones show this same code.", "Yalnızca iki telefonda da bu kod yazıyorsa onayla.")}</p>` : ""}
         ${ask.to && !known.includes(ask.to) ? `<p class="flag">${t("First time to this address", "Bu adrese ilk kez")}</p>` : ""}</div>
-      <form class="bot" data-f="yes">${lockFields(["Approve", "Onayla"])}<button type="button" class="ghost" data-a="no">${t("Reject", "Reddet")}</button>${swapLock()}</form></div>`,
+      <form class="bot" data-f="yes">${lockFields(["Approve", "Onayla"], slides())}<div class="pair"><button type="button" class="ghost" data-a="no">${t("Reject", "Reddet")}</button>${swapLock()}</div></form></div>`,
     done: () => `<div class="lockup shut"><div class="top"><h1>${ask.kind === "ChangePhone" && mine(ask) ? t("This phone signed", "Bu telefon imzaladı") : t("Both halves signed", "İki yarı da imzaladı")}</h1><dl><dt>${ask.kind === "ChangePhone" ? (mine(ask) ? t("Now approve on the old phone", "Şimdi eski telefondan onayla") : t("Once your computer finishes, the new phone is the key", "Bilgisayarın bitirince anahtar yeni telefon olur")) : ask.kind === "Withdraw" ? t("Your computer is sending", "Bilgisayarın gönderiyor") : t("Your computer finishes the rest", "Gerisini bilgisayarın tamamlıyor")}</dt><dd>${ask.amount ? n(ask.amount) : ""}</dd></dl></div><div class="bot"><button data-a="home" style="width:100%">${t("Done", "Tamam")}</button></div></div>`,
     freeze: () => `<div class="lockup"><div class="top"><h1>${t("Freeze the vault?", "Kasa dondurulsun mu?")}</h1><dl><dt>${t("Wallet", "Cüzdan")}</dt><dd>${addr(owner)}</dd></dl>
         <p class="flag">${t("After this every payment needs this phone. Unfreezing takes both keys.", "Bundan sonra her ödeme bu telefonu ister. Çözmek için iki anahtar gerekir.")}</p></div>
@@ -159,16 +162,22 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
 
   forms.freeze = async (f) => { try { await freeze(f); } catch (e) { return refused(f, e); } };
 
-  function draw() { el.innerHTML = `<div class="phone" data-screen="${screen}">${screens[screen]()}</div>`; }
+  // The key went in: ask for the phone's lock at once. In the demo there is none, so the light gets its moment first.
+  const form = () => el.querySelector("[data-f=yes]"), press = () => { const f = form(); if (f) f.requestSubmit(f.querySelector(".tap")); };
+  const makeWay = () => keyway({ home: () => (demo ? setTimeout(press, 650) : press()), tap: () => form()?.classList.add("tapped"), broken: () => { plain = true; if (screen === "ask") draw(); } });
+  function draw() {
+    el.innerHTML = `<div class="phone" data-screen="${screen}">${screens[screen]()}</div>`;
+    const spot = el.querySelector("[data-key]"); if (spot) { spot.replaceWith((way ??= makeWay()).el); way.place(); }
+  }
   el.addEventListener("click", (e) => { const a = e.target.closest("[data-a]")?.dataset.a; if (a) { acts[a](); draw(); } });
   el.addEventListener("submit", async (e) => {
     e.preventDefault(); if (sending) return; sending = true;
-    const f = e.target, b = f.querySelector("button:not([type])"); b.disabled = true;
+    const f = e.target, b = f.querySelector("button:not([type])"); b.disabled = true; if (b.className === "tap") way.go();
     const problem = await forms[f.dataset.f](new FormData(f)); sending = false;
-    if (problem) { f.querySelector(".err").textContent = problem; b.disabled = false; } else draw();
+    if (problem) { f.querySelector(".err").textContent = problem; b.disabled = false; if (b.className === "tap") { way.back(); f.classList.add("tapped"); f.scrollIntoView({ block: "nearest" }); } } else draw();
   });
   addEventListener("lang", draw);
   if (!demo) bioReady().then((y) => { canBio = y; if (y && screen === "home") draw(); });
-  start(); draw();
+  way = plain ? null : makeWay(); start(); draw(); // made early, so its pictures are here before the first question
   return { restart: start, pk: key?.pk };
 }

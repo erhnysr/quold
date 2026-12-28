@@ -19,6 +19,13 @@ IPHONE="Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1
 def key(m,p):
   m.click("[data-a=make]"); w=[re.sub(r"^\d+","",x).strip() for x in m.locator(".words li").all_inner_texts()]; m.click("[data-a=written]")
   [m.fill(f"[name=w{i}]",w[i-1]) for i in (4,13,21)]; m.click("form button"); m.fill("[name=p]",p); m.fill("[name=q]",p); m.click("form button")
+def push(g,far=1.0,box=".keyway .key"):
+  """A finger puts the key into its slot, or lets go of it part of the way."""
+  g.wait_for_selector(box); time.sleep(.2); k=g.locator(box).bounding_box(); w=g.locator(".keyway").bounding_box()["width"]; x,y=k["x"]+k["width"]*.4,k["y"]+k["height"]/2; s=g.context.new_cdp_session(g)
+  t=lambda kind,at=None:s.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":[{"x":at,"y":y}] if at is not None else []})
+  t("touchStart",x)
+  for i in range(1,17): t("touchMove",x+w*.4657*far*i/16); time.sleep(.012)
+  t("touchEnd")
 try:
  with sync_playwright() as p:
   b=p.chromium.launch(); errs=[]
@@ -28,13 +35,17 @@ try:
   key(m,P); m.wait_for_selector("[data-screen=bio]"); ok("paroladan sonra Face ID soruluyor","Face ID" in m.inner_text("h1")); m.screenshot(path=OUT+"yuz-1.png")
   m.click("form button:not([type])"); m.wait_for_selector("[data-screen=home]"); k=m.evaluate("JSON.parse(localStorage['pv:key'])"); ok("Face ID acildi, parola yedekte","bio" in k and "salt" in k and "secret" not in k["bio"])
   c.wait_for_selector("[data-f=open]"); c.fill("[name=limit]","10"); c.fill("[name=first]","240"); c.click("form button"); m.wait_for_selector("[data-screen=ask]"); m.screenshot(path=OUT+"yuz-2.png"); ok("onayda parola sorulmuyor",m.locator("[name=p]").count()==0 and "Face ID ile onayla" in m.inner_text(".bot"))
-  m.click(".bot button:not([type])"); m.wait_for_selector("[data-screen=done]"); c.wait_for_selector(".big",timeout=30000); ok("Face ID imzasini gercek sozlesme kabul etti","240" in c.inner_text(".big")); m.click("[data-a=home]")
+  for w,h,ad in ((390,664,"iPhone"),(375,553,"iPhone SE")):
+    m.set_viewport_size({"width":w,"height":h}); time.sleep(.3); m.screenshot(path=OUT+f"kisa-{w}.png"); u=m.locator(".pair").bounding_box(); ok(f"{ad} Safari yuksekliginde reddet dugmesi gorunuyor",u["y"]+u["height"]<=h and m.evaluate("document.documentElement.scrollHeight<=innerHeight"))
+  m.set_viewport_size({"width":390,"height":844}); time.sleep(.3)
+  push(m,.5); time.sleep(.5); ok("anahtar yarida birakilinca imza yok",m.locator("[data-screen=ask]").count()==1 and m.locator(".keyway.lit").count()==0)
+  push(m); m.wait_for_selector("[data-screen=done]"); c.wait_for_selector(".big",timeout=30000); ok("Face ID imzasini gercek sozlesme kabul etti","240" in c.inner_text(".big")); m.click("[data-a=home]")
   def send(a): c.fill("[name=to]",FRIEND); c.fill("[name=amount]",a); c.click("form button")
   m.click("[data-a=freeze]"); m.screenshot(path=OUT+"yuz-4.png"); m.click("[data-f=freeze] button:not([type])"); m.wait_for_selector("[data-screen=frozen]"); c.wait_for_selector("[data-a=thaw]",timeout=30000); ok("Face ID ile dondurdu",True); m.click("[data-a=home]")
   m.reload(); m.wait_for_selector("[data-a=unbio]"); m.screenshot(path=OUT+"yuz-5.png"); m.click("[data-a=unbio]"); m.wait_for_selector("[data-a=bio]"); m.click("[data-a=bio]"); m.fill("[name=p]","yanlis"); m.click("form button:not([type])"); until(m,"document.querySelector('.err').textContent"); ok("yanlis parolayla Face ID acilmiyor","yanl" in m.inner_text(".err"))
   m.fill("[name=p]",P); m.click("form button:not([type])"); m.wait_for_selector("[data-a=unbio]"); ok("sonradan da acilabiliyor",True)
   # once refused, the authenticator locks itself, as a real phone does: from here on only the passcode helps
-  send("50"); m.wait_for_selector("[data-screen=ask]"); face(False); m.click(".bot button:not([type])"); until(m,"document.querySelector('.err').textContent",70); ok("yuz tanimazsa imza yok: "+m.inner_text(".err"),"Onaylanmad" in m.inner_text(".err") and "240" in c.inner_text(".big"))
+  send("50"); m.wait_for_selector("[data-screen=ask]"); face(False); push(m); until(m,"document.querySelector('.err').textContent",70); time.sleep(.6); m.set_viewport_size({"width":390,"height":664}); time.sleep(.3); m.evaluate("document.querySelector('.pair').scrollIntoView()"); time.sleep(.2); m.screenshot(path=OUT+"yuz-red.png"); u=m.locator(".pair").bounding_box(); ok("reddedilince kisa ekranda da dugmelere ulasiliyor",0<u["y"] and u["y"]+u["height"]<=664); ok("yuz tanimayinca anahtar geri geldi, dugme cikti",m.locator(".keyway.lit").count()==0 and m.locator(".tapped .tap").bounding_box()["height"]>40); ok("yuz tanimazsa imza yok: "+m.inner_text(".err"),"Onaylanmad" in m.inner_text(".err") and "240" in c.inner_text(".big"))
   m.click("[data-a=swap]"); m.screenshot(path=OUT+"yuz-3.png"); m.fill("[name=p]",P); m.click(".bot button:not([type])"); m.wait_for_selector("[data-screen=done]"); until(c,"document.querySelector('.big').innerText.includes('190')",30); ok("yedek parola calisiyor",True); m.click("[data-a=home]");
   t=c.inner_text(".past"); c.screenshot(path=OUT+"gecmis.png"); ok("hareketler listesi dogru",all(x in t for x in ("Donduruldu","telefon onayladı","50 QMS","Açıldı","240 QMS")) and c.locator(".past a").count()==3)
   c.reload(); c.click("[data-a=connect]"); c.wait_for_selector(".past"); ok("yenileyince hareketler duruyor",c.locator(".past li").count()==3)

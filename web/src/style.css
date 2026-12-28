@@ -21,12 +21,13 @@ label input,label textarea{margin-top:8px}
 :focus-visible{outline:3px solid var(--v);outline-offset:2px}
 .r :focus-visible,.bot :focus-visible,#lock :focus-visible,#quantum :focus-visible,footer :focus-visible{outline-color:#fff}
 .err{color:#c04040;font-weight:500;min-height:1.5em}
-.lang{display:inline-flex;gap:2px}
-.lang button{min-height:44px;padding:0 10px;background:none;color:inherit;font-size:15px;font-weight:500;opacity:.7}
-.lang button[aria-pressed=true]{opacity:1;font-weight:700;text-decoration:underline;text-underline-offset:6px}
+/* It lies over dark, light and violet ground, so it brings its own. */
+.lang{display:inline-flex;gap:2px;background:var(--deep);border-radius:6px}
+.lang button{min-height:44px;min-width:44px;padding:0 10px;background:none;color:#cabeff;font-size:15px;font-weight:500}
+.lang button[aria-pressed=true]{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:6px}.lang :focus-visible{outline-color:#fff;outline-offset:-3px}
 
 /* the phone: two halves of a screen that lock together */
-.phone{height:100%;min-height:600px;display:flex;flex-direction:column;background:var(--mist);overflow:hidden;position:relative}
+.phone{height:100%;min-height:600px;display:flex;flex-direction:column;background:var(--mist);overflow:hidden auto;position:relative}
 .sheet{flex:1;display:flex;flex-direction:column;gap:18px;padding:34px 24px 28px;overflow:auto}
 .sheet h1{font-size:42px}
 .sheet .foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:12px}
@@ -35,7 +36,7 @@ label input,label textarea{margin-top:8px}
 .words{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;font:500 15px/1 'JetBrains Mono',monospace}
 .words li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
 .words b{font-weight:500;color:var(--soft);width:2ch;text-align:right}
-.lockup{flex:1;display:flex;flex-direction:column;background:var(--deep);--gap:22px}
+.lockup{flex:1 0 auto;display:flex;flex-direction:column;background:var(--deep);--gap:22px}
 .lockup .top,.lockup .bot{position:relative;padding:28px 24px;color:#fff}
 .lockup .top{flex:1;background:var(--d);display:flex;flex-direction:column;z-index:1;margin-bottom:var(--gap);transition:margin .55s cubic-bezier(.2,.9,.25,1)}
 .lockup .top::after{content:"";position:absolute;top:calc(100% - 1px);left:60%;width:24%;height:32px;background:var(--d)}
@@ -54,10 +55,26 @@ label input,label textarea{margin-top:8px}
 .lockup .bot button.ghost{background:none;color:#fff;font-weight:700;font-size:19px}
 .lockup .bot label{font-weight:700;font-size:19px}
 .lockup .bot .err{color:#fff;font-weight:700;font-size:19px;min-height:0}
+/* the key and its slot: pictures that only move and fade, see key.js */
+.keyway{position:relative;align-self:center;flex:none;width:min(100% + 48px,460px);aspect-ratio:2;margin:-19px 0 -22px;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.keyway img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.keyway i{position:absolute;left:6.6%;top:17.4%;width:78.2%;height:64.6%;border-radius:16px;overflow:hidden}
+.keyway .shade{inset:-26.93% auto auto 21.4%;width:85.25%;height:154.8%}
+.keyway .key{position:absolute;left:23.333%;top:16.667%;width:53.333%;height:66.667%;pointer-events:auto;touch-action:none;cursor:grab}.keyway .key:active{cursor:grabbing}
+.keyway .key,.keyway .shade{will-change:transform}.keyway .key img+img,.keyway .home{opacity:0;will-change:opacity}
+.keyway .home{transition:opacity .22s}.keyway.lit .home{opacity:1;transition:opacity .42s .13s cubic-bezier(.3,0,.2,1)}
+.lockup .hint{position:relative;text-align:center;font-weight:700;font-size:19px;transition:opacity .2s}.keyway.lit~.hint{opacity:0}
+.lockup .bot .err:empty{display:none}
+.lockup form:not(.tapped) .tap:not(:focus-visible){position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.tapped .hint{display:none}
+.pair{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;margin-top:6px}.pair .ghost{flex:1 1 130px}
 .log{list-style:none;padding:0}
 .log li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .log li>span:last-child{font-weight:600;text-align:right;flex:none}.log small{color:var(--soft);font-size:14px}.past h3{font-size:17px;letter-spacing:0;margin-bottom:10px}.past .log{max-width:560px}
-.lockup .bot button.text{background:none;color:#fff;align-self:center}
+.lockup .bot button.text{background:none;color:#fff;align-self:center;font-weight:700;font-size:19px}
+
+/* Safari's own bars take a good part of a phone: everything above still has to fit, the way out included. */
+@media(max-height:700px){.phone{min-height:0}.lockup .top{padding:20px 24px 16px}.lockup h1{font-size:38px}.lockup dl{margin-top:14px}.lockup dt{margin-top:8px}.lockup .flag{margin-top:10px}.lockup .bot{padding:50px 24px 18px}.lockup .code{margin-top:12px;font-size:23px}}
+@media(max-height:620px){.lockup{--gap:14px}.lockup h1{font-size:32px}.keyway{width:290px}.pair{margin-top:0}}
 
 /* the computer */
 .vault{--gap:4px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);min-height:100%;background:var(--deep)}

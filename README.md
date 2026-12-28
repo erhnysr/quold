@@ -34,6 +34,8 @@ What both keys signed can be sent by any address, so draining the wallet's gas d
 
 `web/app.html` runs next to the wallet. `web/phone.html` runs on the phone: it makes the key, keeps it encrypted under a passcode, and can open it with Face ID or a fingerprint through a passkey (WebAuthn `prf`). The key never leaves the phone.
 
+To approve, you push a metal key into its slot. It was ray marched once, ahead of time, by `web/art`; the page only moves and fades the finished pictures, so it keeps up with a finger on a slow phone too.
+
 The two pages talk through a small mailbox (`web/relay`). Messages are sealed with AES-GCM under a key that travels only in the QR code, so the mailbox cannot read or change them. If it lies or goes down, requests stop arriving; it cannot move money.
 
 Measured on Testnet 2: opening a vault costs about 7.8 million gas, because the phone's public key is expanded and stored once. An approved withdrawal costs about 0.84 million, a payment within the limit about 79 thousand.
