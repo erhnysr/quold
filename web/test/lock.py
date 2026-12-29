@@ -58,6 +58,12 @@ try:
   # Safari hands out the visible area as the screen size, so a tall phone looks short. The name has to come out right anyway.
   for ad,w,h,d,bek in (("Safari ekrani kisa bildirse de Face ID",375,609,3,"Face ID"),("iPhone SE'de Touch ID",375,553,2,"Touch ID")):
     x=b.new_context(viewport={"width":w,"height":h},screen={"width":w,"height":h},device_scale_factor=d,locale="tr-TR",is_mobile=True,has_touch=True,user_agent=IPHONE); n=x.new_page(); lock(x,n); n.goto(URL+"/phone.html"); key(n,P); n.wait_for_selector("[data-screen=bio]"); ok(ad+": "+n.inner_text("h1"),bek in n.inner_text("h1")); x.close()
+  # the demo on the home page, the way its own text tells people to try it: 4, then 50, without typing an address
+  x=b.new_context(viewport={"width":390,"height":664},locale="en-US",is_mobile=True,has_touch=True,user_agent=IPHONE); n=x.new_page(); n.on("pageerror",lambda e:errs.append("ana sayfa "+str(e))); n.goto(URL+"/#try"); D="#demo-vault "; big=f"document.querySelector('{D}.big')?.innerText.includes('%s')"
+  def pay(a): n.fill(D+"[name=amount]",a); n.click(D+"form button")
+  until(n,big%"240"); pay("4"); until(n,big%"236"); ok("denemede 4 QMS telefonsuz gitti",n.locator("#demo-phone [data-a=no]").count()==0)
+  pay("50"); until(n,"!!document.querySelector('#demo-phone [data-a=no]')",8); time.sleep(1.2); n.screenshot(path=OUT+"deneme-1.png"); push(n,box="#demo-phone .keyway .key"); until(n,big%"186",15); ok("denemede ardindan 50 QMS telefona sordu ve anahtarla gitti",True); time.sleep(1.6); n.screenshot(path=OUT+"deneme-2.png")
+  pay("50"); until(n,"!!document.querySelector('#demo-phone [data-a=no]')",8); n.click("#demo-phone [data-a=no]"); until(n,"document.querySelector('#demo-vault').innerText.includes('Nothing left')",8); ok("denemede reddedince para kasada","186" in n.inner_text(D+".big")); x.close()
   ok("sayfa hatasi yok "+str(errs[:3]),not errs); b.close()
 finally: srv.kill()
 print("SONUC",len(fails),"kalan"); sys.exit(bool(fails))

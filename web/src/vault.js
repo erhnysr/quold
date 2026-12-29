@@ -86,7 +86,7 @@ export function mountVault(el, { chain, connect, pairUrl, demo = false, qr, top 
   }
   async function run(label, f, ok, what) {
     busy = label; note = ""; draw();
-    try { const hash = await f(); did(what, hash); await load(); draft = {}; form = "send"; note = ok + (hash ? ` <a href="${esc(net.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">${t("See the transaction", "İşlemi gör")}</a>` : ""); }
+    try { const hash = await f(); did(what, hash); await load(); draft = demo ? { to: draft.to } : {}; form = "send"; note = ok + (hash ? ` <a href="${esc(net.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">${t("See the transaction", "İşlemi gör")}</a>` : ""); }
     catch (e) { endMove(); note = why(reasonOf(e)); await load().catch(() => {}); }
     busy = ""; draw();
   }
