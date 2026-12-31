@@ -1,23 +1,23 @@
-/* The same lock, robbed in daylight: the key lies open on the dark half, the money sits behind the violet one. */
-body{background:var(--d)}
-#take{container-type:inline-size}
-.rob{min-height:100svh}
-.rob.vault .l{background:var(--d);color:#fff;justify-content:center}.rob.vault .l::after{background:var(--d)}
-.rob .mark{position:absolute;top:clamp(24px,4vw,40px)}.rob .l{padding-top:110px}
-.rob h1{font-size:clamp(44px,6cqi,96px);white-space:pre-line}
-.rob .l p{max-width:46ch;color:#cabeff}
-.key{display:block;color:#fff;font:500 1em/1.12 'JetBrains Mono',ui-monospace,monospace;letter-spacing:0;overflow-wrap:normal;user-select:all;-webkit-user-select:all}.key span{display:block}
-.rob .key{font-size:min(5cqi,7svh);color:#957dff}
-.rob .l button{background:#fff;color:var(--d)}
-.rob.vault .r{justify-content:center;overflow:clip;gap:8px;padding-left:76px}#door{will-change:transform}
-.rob .r .big{color:#fff}.rob .r .big+p{margin:10px 0 22px;font-size:19px}
-#tries{list-style:none;margin:0;padding:0}#tries li{border-top:1.5px solid #0c091a4d;padding:6px 0 18px}
-#tries button{width:100%;justify-content:space-between;gap:16px;padding:0;background:none;color:#fff;font-size:clamp(20px,2cqi,25px);text-align:left}
-#tries button span:last-child{text-decoration:underline;text-underline-offset:6px;font-size:17px;flex:none}#tries button:disabled{opacity:1}
-#tries p{color:var(--d);font-weight:500;min-height:3em}#tries code{display:block;color:var(--d);font-size:13.5px;margin-top:2px}
-.wide{padding:clamp(64px,8vw,120px) max(4vw,20px)}.wide h2{font-size:clamp(38px,5vw,80px);max-width:16ch}.wide p{margin-top:20px;max-width:60ch}
-#hand{background:#fbfbfb}#hand dl{margin-top:36px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 40px}#hand dt,#hand dd{padding:16px 0;border-top:1px solid var(--line)}#hand dt{font-weight:600}
-#open{background:var(--mist)}footer{background:var(--d);color:#fff}
-#lang{position:absolute;right:max(2vw,8px);top:clamp(16px,3.4vw,34px);z-index:2}
-@container (max-width:620px){.rob.vault{grid-template-rows:auto auto;min-height:0}.rob .l{padding:96px 20px 40px}.rob .mark{top:24px}.rob .key{font-size:calc((100cqi - 40px)/9.7)}.rob.vault .r{padding:72px 20px 36px}.rob h1{font-size:min(12cqi,72px)}}
-@media(max-width:620px){#hand dl{display:block}#hand dt{padding-bottom:0}#hand dd{border:0;padding-top:4px}}
+/* The same vault with its wallet key lying open beside it. */
+body{background:#35278c}
+#take{container-type:inline-size;position:relative}
+.rob.vault{min-height:max(100svh,680px)}.rob .l{justify-content:center;padding-top:110px;padding-left:max(5vw,24px)}.rob .r{padding-right:max(5vw,24px);padding-top:64px;justify-content:center}
+.rob .mark{position:absolute;top:clamp(24px,4vw,40px)}
+.rob.vault h1{font-size:clamp(44px,6.4cqi,108px);white-space:pre-line;letter-spacing:-.055em;line-height:.94}
+.rob .l p{max-width:46ch}
+.key{display:block;font:500 1em/1.12 'JetBrains Mono',ui-monospace,monospace;letter-spacing:0;overflow-wrap:normal;user-select:all;-webkit-user-select:all}.key span{display:block}
+.rob .key{font-size:min(4.9cqi,7svh);color:#b9a8ff}
+.rob .stage{height:min(360px,40svh)}.rob .set{--u:min(140px,36cqh,31cqw)}
+#still{text-align:center;margin-bottom:14px;color:#d8d0ff}#still b{color:#fff;font-weight:600}
+#tries{list-style:none;margin:0;padding:0}#tries li{border-top:1px solid #ffffff24;padding:4px 0 12px}
+#tries button{width:100%;justify-content:space-between;gap:16px;padding:0;border-radius:0;background:none;color:#fff;font-size:clamp(19px,1.8cqi,23px);text-align:left}
+#tries button span:last-child{font-size:15px;font-weight:600;flex:none;min-width:84px;text-align:center;padding:10px 16px;border-radius:99px;background:#ffffff24;transition:background-color .2s}#tries button:disabled{opacity:1}@media(hover:hover){#tries button:hover:enabled span:last-child{background:#fff;color:var(--d)}}
+#tries p{font-size:16px;line-height:1.4;min-height:2.8em;max-width:40ch;color:#d8d0ff}#tries p b{color:#fff;font-weight:600}#tries code{display:block;color:#c4bbf2;font-size:13.5px;margin-top:2px}
+.wide{padding:clamp(72px,9vw,144px) max(5vw,24px);max-width:1520px;margin-inline:auto}.wide h2{font-size:clamp(40px,5.4vw,92px);max-width:16ch}.wide p{margin-top:20px;max-width:60ch}
+#hand{background:var(--mist)}#hand dl{margin-top:36px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 40px}#hand dt,#hand dd{padding:16px 0;border-top:1px solid #0c091a24}#hand dt{font-weight:600}
+#open{background:#1a1247;color:#fff}#open .wide{min-height:520px;display:grid;align-content:center;position:relative}#open img{position:absolute;right:max(3vw,0px);top:50%;translate:0 -50%;width:min(440px,38vw);height:auto;-webkit-mask:radial-gradient(closest-side,#000 93%,transparent);mask:radial-gradient(closest-side,#000 93%,transparent)}#open p{color:#d8d0ff}#open a{color:#fff;font-weight:500}
+footer{color:#fff;background:#4a31c8 url(./dial/day.webp) 0 0/100% 100%}footer .wide{padding-block:clamp(48px,6vw,96px)}footer a{font-weight:600}
+#lang{position:absolute;right:max(5vw,16px);top:clamp(16px,3.4vw,34px);z-index:2}
+@container (max-width:820px){.rob.vault{grid-template-columns:minmax(0,1fr);min-height:0}.rob .l{padding:92px 20px 26px}.rob .mark{top:24px}.rob .key{font-size:calc((100cqi - 40px)/9.7)}.rob .r{padding:0 20px 36px}.rob .stage{height:min(330px,84cqw)}.rob.vault h1{font-size:min(12.6cqi,84px)}}
+@media(max-width:820px){#open .wide{display:block;min-height:0}#open img{position:static;translate:none;display:block;width:min(300px,78vw);margin:-20px auto 28px}}
+@media(max-width:620px){#hand dl{display:block}#hand dt{padding-bottom:0}#hand dd{border:0;padding-top:4px}#lang{right:12px;top:14px}}

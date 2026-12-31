@@ -31,7 +31,7 @@ try:
   c.wait_for_selector(".big",timeout=30000); ok("kasa acildi, 240 QMS","240" in c.inner_text(".big")); shot(c,"8"); m.click("[data-a=home]")
   def send(a): c.fill("[name=to]",FRIEND); c.fill("[name=amount]",a); c.click("form button")
   f0=bal(FRIEND); send("4"); until(c,"document.querySelector('.big')?.innerText.includes('236')"); ok("4 QMS telefonsuz gitti",abs(bal(FRIEND)-f0-4)<1e-9)
-  send("50"); m.wait_for_selector("[data-screen=ask]"); shot(m,"9"); shot(c,"10"); t=m.inner_text(".top"); ok("telefon tutari ve aliciyi gosteriyor","50 QMS" in t and FRIEND in t.replace("\n",""))
+  send("50"); m.wait_for_selector("[data-screen=ask]"); shot(m,"9"); shot(c,"10"); time.sleep(.8); t=m.inner_text(".view header")+m.inner_text(".glass").replace("\n"," "); ok("telefon tutari ve aliciyi gosteriyor","50 QMS" in t and FRIEND in t.replace("\n",""))
   time.sleep(2.5); ok("onaysiz para cikmadi",abs(bal(FRIEND)-f0-4)<1e-9)
   m.fill("[name=p]","yanlis parola"); m.click("form button"); until(m,"document.querySelector('.err').textContent"); ok("yanlis parola imzalamiyor","yanl" in m.inner_text(".err"))
   m.fill("[name=p]","dogru parola 1"); m.click("form button"); m.wait_for_selector("[data-screen=done]"); time.sleep(.8); shot(m,"11")

@@ -1,7 +1,10 @@
 // The second key. Shows what it is about to sign, computed from the very fields it signs.
 import { bytesToHex, formatEther, keccak256 } from "viem";
 import { bioAsk, bioLock, bioMake, bioName, bioOpen, bioReady, checkRequest, cleanWords, codeOf, digest, entropyOf, esc, freezeToHash, keyOf, lock, newId, newWords, random, sign, store, t, unlock, wordsOk } from "./core.js";
-import { keyway } from "./key.js";
+import { dial } from "./dial.js";
+import { listen, tapFeel } from "./feel.js";
+import { ground } from "./room.js";
+import { CHECK, HANDS, ICE, MARK, OWNER, PHONE, number } from "./signs.js";
 
 /**
  * @param el where to draw
@@ -18,7 +21,6 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
   let handled = new Set(save.get("handled") ?? []);
   let screen = key ? "home" : "welcome";
   let words, ask, relay, online = true, demoKey, sending = false, link = "", copied = false;
-  let way = null, plain = false; // the key to slide, made once and put into each question; plain: its pictures did not load
   let canBio = false, typed = false, spare = null, half = null; // spare: the entropy, only between choosing a passcode and the next screen
 
   if (demo) { demoKey = keyOf(random(32)); key = { pk: bytesToHex(demoKey.publicKey) }; screen = "home"; }
@@ -55,14 +57,11 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     : f.has("p") ? t("Wrong passcode. Nothing was signed.", "Parola yanlış. Hiçbir şey imzalanmadı.")
     : t(`Not confirmed. Try again, or use your passcode.`, `Onaylanmadı. Yeniden dene ya da parolanı yaz.`));
   /** What stands between a request and the signature: the phone's lock when it is set up, the passcode otherwise. */
-  const slides = () => !plain && (demo || (key.bio && !typed));
-  const lockFields = (yes, slide = false) => (slide ? `<div data-key></div><p class="hint">${t("Slide the key to approve", "Onay için anahtarı it")}</p>` : demo || (key.bio && !typed) ? "" : `<label>${t("Passcode", "Parola")}<input type="password" name="p" autocomplete="current-password" required></label>`)
-    + `<p class="err" role="alert"></p><button${slide ? ' class="tap"' : ""}>${key.bio && !typed && !demo ? t(`${yes[0]} with ${bioName()}`, `${bioName()} ile ${yes[1].toLocaleLowerCase("tr")}`) : t(...yes)}</button>`;
-  const swapLock = () => (key.bio && !demo ? `<button type="button" class="text" data-a="swap">${typed ? t(`Use ${bioName()}`, `${bioName()} kullan`) : t("Use the passcode", "Parolayla yap")}</button>` : "");
+  const byLock = () => demo || (key.bio && !typed);
 
   async function approve(f) {
     const r = ask;
-    if (r.deadline && Number(r.deadline) <= Date.now() / 1000) { screen = "late"; return draw(); }
+    if (r.deadline && Number(r.deadline) <= Date.now() / 1000) { screen = "late"; return; }
     const k = demoKey ?? keyOf(await entropy(f));
     const { rid, kind, ...message } = r;
     if (kind === "Open") message.phoneKeyHash = keccak256(key.pk);
@@ -92,44 +91,50 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
     Unfreeze: () => t("Unfreeze the vault?", "Kasanın donması çözülsün mü?"),
     ChangePhone: () => (mine(r) ? t("Make this phone the key?", "Anahtar bu telefon olsun mu?") : t("Move to a new phone?", "Yeni telefona geçilsin mi?")),
   })[r.kind]();
-  const addr = (a) => `<code>${a.slice(0, 21)}<br>${a.slice(21)}</code>`;
+  /** What stands on the dial's glass: the number this is about, or a sign. */
+  const glass = (r) => { const x = r.amount ?? r.dailyLimit; if (x === undefined) return { Unfreeze: ICE, ChangePhone: PHONE }[r.kind] ?? MARK; const s = dec(formatEther(x)); return number(s, r.amount ? "QMS" : t("QMS a day", "QMS / gün")); };
+  /** An address with the ends people compare standing out. */
+  const ends = (a) => `<code><b>${a.slice(0, 6)}</b>${a.slice(6, 21)}<br>${a.slice(21, -4)}<b>${a.slice(-4)}</b></code>`, brief = (a) => `<code><b>${a.slice(0, 6)}</b>…<b>${a.slice(-4)}</b></code>`;
+  const whose = () => `<p>${ask.to ? t("To", "Alıcı") : t("Wallet", "Cüzdan")}${ask.to && !known.includes(ask.to) ? `<em>${t("First time", "İlk kez")}</em>` : ""}</p>${ends(ask.to ?? ask.owner)}`;
+  const question = () => `<h1>${ask.kind === "Withdraw" ? t("Send this?", "Gönderilsin mi?") : title(ask)}</h1>${ask.kind === "ChangePhone" ? `<p>${t("Approve only if both phones show this same code.", "Yalnızca iki telefonda da bu kod yazıyorsa onayla.")}</p><strong class="code">${codeOf(ask.phoneKeyHash)}</strong>` : whose()}${ask.kind === "Open" ? `<p>${t(`Without this phone, at most ${n(ask.dailyLimit)} a day`, `Bu telefon olmadan günde en fazla ${n(ask.dailyLimit)}`)}</p>` : ""}`;
+  const answer = () => `<h1>${t("Approved", "Onaylandı")}</h1><p>${ask.kind === "Withdraw" ? t(`Your computer is sending ${n(ask.amount)}`, `Bilgisayarın ${n(ask.amount)} gönderiyor`)
+    : ask.kind === "ChangePhone" ? (mine(ask) ? t("Now approve on the old phone", "Şimdi eski telefondan onayla") : t("Once your computer finishes, the new phone is the key", "Bilgisayarın bitirince anahtar yeni telefon olur")) : t("Your computer finishes the rest", "Gerisini bilgisayarın tamamlıyor")}</p>`;
 
+  const err = '<p class="err" role="alert"></p>', pass = (name = "p", label = t("Passcode", "Parola"), kind = "current-password", more = "") => `<label class="field">${label}<input type="password" name="${name}" autocomplete="${kind}" ${more}required></label>`;
+  const main = (label, a = "") => `<button class="main"${a && ` type="button" data-a="${a}"`}>${label}</button>`, calmly = (label, a) => `<button type="button" class="soft" data-a="${a}">${label}</button>`, quiet = (label, a) => `<button type="button" class="quiet" data-a="${a}">${label}</button>`;
+  const withLock = (en, tr) => (key.bio && !typed && !demo ? t(`${en} with ${bioName()}`, `${bioName()} ile ${tr.toLocaleLowerCase("tr")}`) : t(en, tr));
+  const swapLock = () => (key.bio && !demo ? quiet(typed ? t(`Use ${bioName()}`, `${bioName()} kullan`) : t("Use the passcode", "Parolayla yap"), "swap") : "");
+  const words12 = () => `<ol class="words">${words.split(" ").map((w, i) => `<li><b>${i + 1}</b>${w}</li>`).join("")}</ol>`;
+
+  /**
+   * Every screen is the same room. `glass` puts the dial in it and says what stands on it; `body` is there instead of the dial.
+   * `step` is how far the setup is, `form` the form this is.
+   */
   const screens = {
-    welcome: () => `<div class="sheet">${top}<h1>${t("Make this phone your second key", "Bu telefonu ikinci anahtarın yap")}</h1>
-      <p>${t("Your wallet stays as it is. When a lot of money is about to leave your vault, this phone asks you first.", "Cüzdanın aynı kalır. Kasandan büyük bir para çıkacağı zaman önce bu telefon sana sorar.")}</p>
-      <div class="foot"><button data-a="make">${t("Create the key", "Anahtar oluştur")}</button><button class="text" data-a="restore">${t("I have 24 words", "24 kelimem var")}</button></div></div>`,
-    words: () => `<div class="sheet"><h1>${t("Write these down", "Bunları yaz")}</h1><p>${t("On paper, in this order. They are the only way back if you lose this phone or its browser data is cleared, and nobody can send them to you again.", "Kâğıda, bu sırayla. Telefonun kaybolursa ya da tarayıcı verisi silinirse tek yol bunlar. Kimse sana yeniden gönderemez.")}</p>
-      <ol class="words">${words.split(" ").map((w, i) => `<li><b>${i + 1}</b>${w}</li>`).join("")}</ol><div class="foot"><button data-a="written">${t("I wrote them down", "Yazdım")}</button></div></div>`,
-    check: () => `<form class="sheet" data-f="check"><h1>${t("Check your paper", "Kâğıdını kontrol et")}</h1>
-      ${[4, 13, 21].map((i) => `<label>${t(`Word ${i}`, `${i}. kelime`)}<input class="mono" name="w${i}" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>`).join("")}
-      <p class="err" role="alert"></p><div class="foot"><button>${t("Continue", "Devam et")}</button><button type="button" class="text" data-a="back">${t("Show the words again", "Kelimeleri tekrar göster")}</button></div></form>`,
-    restore: () => `<form class="sheet" data-f="restore"><h1>${t("Enter your 24 words", "24 kelimeni gir")}</h1><label>${t("Words, with spaces between them", "Kelimeler, aralarında boşlukla")}<textarea name="words" autocapitalize="none" autocomplete="off" spellcheck="false" required></textarea></label>
-      <p class="err" role="alert"></p><div class="foot"><button>${t("Continue", "Devam et")}</button><button type="button" class="text" data-a="welcome">${t("Back", "Geri")}</button></div></form>`,
-    code: () => `<form class="sheet" data-f="code"><h1>${t("Choose a passcode", "Bir parola seç")}</h1><p>${t("You type it for every approval. It encrypts the key on this phone.", "Her onayda yazarsın. Telefondaki anahtarı bu parola şifreler.")}</p>
-      <label>${t("At least 8 characters", "En az 8 karakter")}<input type="password" name="p" minlength="8" autocomplete="new-password" required></label><label>${t("Once more", "Bir daha yaz")}<input type="password" name="q" autocomplete="new-password" required></label>
-      <p class="err" role="alert"></p><div class="foot"><button>${t("Save the key", "Anahtarı kaydet")}</button></div></form>`,
-    bio: () => `<form class="sheet" data-f="bio"><h1>${t(`Approve with ${bioName()}?`, `${bioName()} ile onayla`)}</h1><p>${t("Then you do not type the passcode for every approval. The passcode keeps working.", "Her onayda parola yazmazsın. Parolan yine geçerli kalır.")}</p>
-      ${half ? `<p><b>${t("Almost done. Confirm once more.", "Az kaldı. Bir kez daha onayla.")}</b></p>` : spare ? "" : `<label>${t("Passcode", "Parola")}<input type="password" name="p" autocomplete="current-password" required></label>`}
-      <p class="err" role="alert"></p><div class="foot"><button>${half ? t("Confirm", "Onayla") : t("Turn it on", "Aç")}</button><button type="button" class="text" data-a="home">${t("Keep using the passcode", "Parolayla devam et")}</button></div></form>`,
-    home: () => `<div class="sheet">${top}<h1>${relay ? t("Nothing to approve", "Onay bekleyen yok") : t("Connect your vault", "Kasanı bağla")}</h1>
-      <p>${relay ? (online ? t("Keep this page open. A request appears here by itself.", "Bu sayfayı açık tut. İstek gelince kendiliğinden görünür.") : t("No connection. Trying again.", "Bağlantı yok. Yeniden deneniyor.")) : t("Open your vault on a computer and scan the code there with this phone's camera.", "Kasanı bilgisayarda aç ve oradaki kodu bu telefonun kamerasıyla okut.")}</p>
-      ${owner ? `<div><b>${t("Protects", "Koruduğu cüzdan")}</b><br>${addr(owner)}</div>` : ""}
-      ${log.length ? `<ul class="log">${log.slice(0, 6).map((l) => `<li><span>${l.ok ? t("Approved", "Onayladın") : t("Rejected", "Reddettin")}</span><span>${dec(l.n)} QMS</span></li>`).join("")}</ul>` : ""}
-      ${demo ? "" : `<div class="foot">${key.bio ? `<button class="text" data-a="unbio">${t("Ask for the passcode again", `${bioName()} onayını kapat`)}</button>` : canBio ? `<button class="text" data-a="bio">${t(`Approve with ${bioName()}`, `${bioName()} ile onayla`)}</button>` : ""}${owner ? `<button data-a="freeze">${t("Freeze the vault", "Kasayı dondur")}</button>` : ""}</div>`}</div>`,
-    ask: () => `<div class="lockup"><div class="top"><h1>${title(ask)}</h1><dl>
-        ${ask.to ? `<dt>${t("To", "Alıcı")}</dt><dd>${addr(ask.to)}</dd>` : `<dt>${t("Wallet", "Cüzdan")}</dt><dd>${addr(ask.owner)}</dd>`}
-        ${ask.kind === "Open" ? `<dt>${t("Without this phone, at most", "Bu telefon olmadan en fazla")}</dt><dd>${t(`${n(ask.dailyLimit)} a day`, `günde ${n(ask.dailyLimit)}`)}</dd>` : ""}</dl>
-        ${ask.kind === "ChangePhone" ? `<p class="code">${codeOf(ask.phoneKeyHash)}</p><p class="flag">${t("Approve only if both phones show this same code.", "Yalnızca iki telefonda da bu kod yazıyorsa onayla.")}</p>` : ""}
-        ${ask.to && !known.includes(ask.to) ? `<p class="flag">${t("First time to this address", "Bu adrese ilk kez")}</p>` : ""}</div>
-      <form class="bot" data-f="yes">${lockFields(["Approve", "Onayla"], slides())}<div class="pair"><button type="button" class="ghost" data-a="no">${t("Reject", "Reddet")}</button>${swapLock()}</div></form></div>`,
-    done: () => `<div class="lockup shut"><div class="top"><h1>${ask.kind === "ChangePhone" && mine(ask) ? t("This phone signed", "Bu telefon imzaladı") : t("Both halves signed", "İki yarı da imzaladı")}</h1><dl><dt>${ask.kind === "ChangePhone" ? (mine(ask) ? t("Now approve on the old phone", "Şimdi eski telefondan onayla") : t("Once your computer finishes, the new phone is the key", "Bilgisayarın bitirince anahtar yeni telefon olur")) : ask.kind === "Withdraw" ? t("Your computer is sending", "Bilgisayarın gönderiyor") : t("Your computer finishes the rest", "Gerisini bilgisayarın tamamlıyor")}</dt><dd>${ask.amount ? n(ask.amount) : ""}</dd></dl></div><div class="bot"><button data-a="home" style="width:100%">${t("Done", "Tamam")}</button></div></div>`,
-    freeze: () => `<div class="lockup"><div class="top"><h1>${t("Freeze the vault?", "Kasa dondurulsun mu?")}</h1><dl><dt>${t("Wallet", "Cüzdan")}</dt><dd>${addr(owner)}</dd></dl>
-        <p class="flag">${t("After this every payment needs this phone. Unfreezing takes both keys.", "Bundan sonra her ödeme bu telefonu ister. Çözmek için iki anahtar gerekir.")}</p></div>
-      <form class="bot" data-f="freeze">${lockFields(["Freeze", "Dondur"])}<button type="button" class="ghost" data-a="home">${t("Back", "Geri")}</button>${swapLock()}</form></div>`,
-    frozen: () => `<div class="sheet"><h1>${t("Freeze signed", "Dondurma imzalandı")}</h1><p>${t("It still has to be sent. If your vault is open on the computer, confirm it there in your wallet.", "Şimdi gönderilmesi gerekiyor. Kasan bilgisayarda açıksa oradaki cüzdanından onayla.")}</p>
-      <p>${t("Computer not at hand? Send this link to anyone with a wallet and some QMS. They only pay the network fee and cannot touch your money. It works for a day.", "Bilgisayar yanında değil mi? Bu bağlantıyı cüzdanında biraz QMS olan birine gönder. O yalnızca ağ ücretini öder, parana dokunamaz. Bir gün geçerli.")}</p>
-      <div class="foot"><button data-a="share">${copied ? t("Link copied", "Bağlantı kopyalandı") : t("Send the link", "Bağlantıyı gönder")}</button><button class="text" data-a="home">${t("Done", "Tamam")}</button></div></div>`,
-    late: () => `<div class="sheet"><h1>${t("This request ran out", "İsteğin süresi doldu")}</h1><p>${t("Nothing was signed. Ask again from your computer.", "Hiçbir şey imzalanmadı. Bilgisayarından yeniden iste.")}</p><div class="foot"><button data-a="home">${t("OK", "Tamam")}</button></div></div>`,
+    welcome: () => ({ glass: MARK, head: `${top}<h1>${t("Make this phone your second key", "Bu telefonu ikinci anahtarın yap")}</h1><p>${t("Your wallet stays as it is. When a lot of money is about to leave your vault, this phone asks you first.", "Cüzdanın aynı kalır. Kasandan büyük bir para çıkacağı zaman önce bu telefon sana sorar.")}</p>`,
+      foot: main(t("Create the key", "Anahtar oluştur"), "make") + quiet(t("I have 24 words", "24 kelimem var"), "restore") }),
+    words: () => ({ step: 1, head: `<h1>${t("Write these down", "Bunları yaz")}</h1><p>${t("On paper, in this order. They are the only way back if you lose this phone or its browser data is cleared, and nobody can send them to you again.", "Kâğıda, bu sırayla. Telefonun kaybolursa ya da tarayıcı verisi silinirse tek yol bunlar. Kimse sana yeniden gönderemez.")}</p>`,
+      body: words12(), foot: main(t("I wrote them down", "Yazdım"), "written") }),
+    check: () => ({ step: 2, form: "check", head: `<h1>${t("Check your paper", "Kâğıdını kontrol et")}</h1><p>${t("Three words from your list, to be sure it is right.", "Doğru yazdığından emin olmak için listenden üç kelime.")}</p>`,
+      body: [4, 13, 21].map((i) => `<label class="field">${t(`Word ${i}`, `${i}. kelime`)}<input class="mono" name="w${i}" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required></label>`).join(""),
+      foot: err + main(t("Continue", "Devam et")) + quiet(t("Show the words again", "Kelimeleri tekrar göster"), "back") }),
+    restore: () => ({ step: 2, form: "restore", head: `<h1>${t("Enter your 24 words", "24 kelimeni gir")}</h1><p>${t("In the order on your paper, with spaces between them.", "Kâğıdındaki sırayla, aralarında boşluk bırakarak.")}</p>`,
+      body: `<label class="field">${t("Words", "Kelimeler")}<textarea name="words" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required></textarea></label>`, foot: err + main(t("Continue", "Devam et")) + quiet(t("Back", "Geri"), "welcome") }),
+    code: () => ({ step: 3, form: "code", head: `<h1>${t("Choose a passcode", "Bir parola seç")}</h1><p>${t("It encrypts the key on this phone, and you type it to approve.", "Telefondaki anahtarı bu parola şifreler, onaylarken bunu yazarsın.")}</p>`,
+      body: pass("p", t("At least 8 characters", "En az 8 karakter"), "new-password", 'minlength="8" ') + pass("q", t("Once more", "Bir daha yaz"), "new-password"), foot: err + main(t("Save the key", "Anahtarı kaydet")) }),
+    bio: () => ({ step: spare || half ? 4 : 0, form: "bio", glass: OWNER, head: `<h1>${t(`Approve with ${bioName()}?`, `${bioName()} ile onayla`)}</h1><p>${half ? t("Almost done. Confirm once more.", "Az kaldı. Bir kez daha onayla.") : t("Then you do not type the passcode for every approval. The passcode keeps working.", "Her onayda parola yazmazsın. Parolan yine geçerli kalır.")}</p>`,
+      foot: (half || spare ? "" : pass()) + err + main(half ? t("Confirm", "Onayla") : t("Turn it on", "Aç")) + quiet(t("Keep using the passcode", "Parolayla devam et"), "home") }),
+    home: () => ({ glass: MARK, live: !!relay && online, head: `${top}<h1>${relay ? t("Nothing to approve", "Onay bekleyen yok") : t("Connect your vault", "Kasanı bağla")}</h1><p>${relay ? (online ? t("Keep this page open. A request appears here by itself.", "Bu sayfayı açık tut. İstek gelince kendiliğinden görünür.") : t("No connection. Trying again.", "Bağlantı yok. Yeniden deneniyor.")) : t("Open your vault on a computer and scan the code there with this phone's camera.", "Kasanı bilgisayarda aç ve oradaki kodu bu telefonun kamerasıyla okut.")}</p>`,
+      foot: `${owner || log.length ? `<ul class="log">${owner ? `<li><span>${t("Protects", "Koruduğu cüzdan")}</span>${brief(owner)}</li>` : ""}${log.slice(0, 3).map((l) => `<li><span>${l.ok ? t("Approved", "Onayladın") : t("Rejected", "Reddettin")}</span><b>${dec(l.n)} QMS</b></li>`).join("")}</ul>` : ""}${demo ? "" : (owner ? calmly(t("Freeze the vault", "Kasayı dondur"), "freeze") : "") + (key.bio ? quiet(t("Ask for the passcode again", `${bioName()} onayını kapat`), "unbio") : canBio ? quiet(t(`Approve with ${bioName()}`, `${bioName()} ile onayla`), "bio") : "")}` }),
+    ask: () => ({ form: "yes", glass: glass(ask), mode: byLock() ? "ask" : "hold", head: question(),
+      foot: byLock() ? `${err}<p class="hint">${t("Turn the dial to approve", "Onaylamak için kadranı çevir")}</p><button class="main tap">${withLock("Approve", "Onayla")}</button>${calmly(t("Reject", "Reddet"), "no")}${swapLock()}`
+        : pass() + err + main(t("Approve", "Onayla")) + `<div class="pair">${calmly(t("Reject", "Reddet"), "no")}${swapLock()}</div>` }),
+    done: () => ({ glass: CHECK, mode: "open", head: answer(), foot: main(t("Done", "Tamam"), "home") }),
+    freeze: () => ({ form: "freeze", glass: ICE, mode: "hold", cold: true, head: `<h1>${t("Freeze the vault?", "Kasa dondurulsun mu?")}</h1><p>${t("After this every payment needs this phone. Unfreezing takes both keys.", "Bundan sonra her ödeme bu telefonu ister. Çözmek için iki anahtar gerekir.")}</p>`,
+      foot: (byLock() ? "" : pass()) + err + main(withLock("Freeze", "Dondur")) + `<div class="pair">${calmly(t("Back", "Geri"), "home")}${swapLock()}</div>` }),
+    frozen: () => ({ glass: ICE, mode: "open", cold: true, head: `<h1>${t("Freeze signed", "Dondurma imzalandı")}</h1><p>${t("It still has to be sent. If your vault is open on the computer, confirm it there in your wallet.", "Şimdi gönderilmesi gerekiyor. Kasan bilgisayarda açıksa oradaki cüzdanından onayla.")}</p>`,
+      foot: `<p class="note">${t("Computer not at hand? Send this link to anyone with a wallet and some QMS. They only pay the network fee and cannot touch your money. It works for a day.", "Bilgisayar yanında değil mi? Bu bağlantıyı cüzdanında biraz QMS olan birine gönder. O yalnızca ağ ücretini öder, parana dokunamaz. Bir gün geçerli.")}</p>${main(copied ? t("Link copied", "Bağlantı kopyalandı") : t("Send the link", "Bağlantıyı gönder"), "share")}${quiet(t("Done", "Tamam"), "home")}` }),
+    late: () => ({ glass: HANDS, head: `<h1>${t("This request ran out", "İsteğin süresi doldu")}</h1><p>${t("Nothing was signed. Ask again from your computer.", "Hiçbir şey imzalanmadı. Bilgisayarından yeniden iste.")}</p>`, foot: main(t("OK", "Tamam"), "home") }),
   };
 
   const acts = {
@@ -162,22 +167,51 @@ export function mountPhone(el, { where, connect, pairing, demo = false, top = ""
 
   forms.freeze = async (f) => { try { await freeze(f); } catch (e) { return refused(f, e); } };
 
-  // The key went in: ask for the phone's lock at once. In the demo there is none, so the light gets its moment first.
-  const form = () => el.querySelector("[data-f=yes]"), press = () => { const f = form(); if (f) f.requestSubmit(f.querySelector(".tap")); };
-  const makeWay = () => keyway({ home: () => (demo ? setTimeout(press, 650) : press()), tap: () => form()?.classList.add("tapped"), broken: () => { plain = true; if (screen === "ask") draw(); } });
-  function draw() {
-    el.innerHTML = `<div class="phone" data-screen="${screen}">${screens[screen]()}</div>`;
-    const spot = el.querySelector("[data-key]"); if (spot) { spot.replaceWith((way ??= makeWay()).el); way.place(); }
+  // One room for the whole phone: the ground and the dial stay, only the words around them change.
+  el.innerHTML = `<div class="phone">${ground}<i class="steps" aria-hidden="true"></i></div>`;
+  const room = el.firstElementChild, steps = room.querySelector(".steps"), still = matchMedia("(prefers-reduced-motion:reduce)");
+  let view = null;
+  /** Something around the dial changes size: it glides to its new place instead of jumping there. */
+  const glide = (change) => {
+    const was = way.set.isConnected && way.set.getBoundingClientRect(); change(); if (!was || still.matches) return;
+    const now = way.set.getBoundingClientRect(), x = was.x + was.width / 2 - now.x - now.width / 2, y = was.y + was.height / 2 - now.y - now.height / 2, k = was.width / now.width;
+    if (Math.abs(x) + Math.abs(y) > 0.5 || Math.abs(k - 1) > 0.002) way.set.animate([{ transform: `translate(${x}px,${y}px) scale(${k})` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.22,1,.36,1)" });
+  };
+  // The dial is at its end: ask for the phone's lock at once. In the demo there is none, so the light gets its moment first.
+  const press = () => { const f = view.dataset.f === "yes" && view; if (f) f.requestSubmit(f.querySelector(".tap")); };
+  const shut = () => (demo ? setTimeout(press, 520) : press());
+  const buttons = () => view.querySelectorAll("button").forEach(tapFeel);
+  let way = null;
+  function draw(fresh = true) {
+    const s = screens[screen](), old = view, before = room.dataset.screen, head = old?.querySelector("header").offsetHeight;
+    view = document.createElement(s.form ? "form" : "div"); view.className = "view"; if (s.form) view.dataset.f = s.form; room.dataset.screen = screen;
+    view.innerHTML = `<header>${s.head}</header>${s.glass ? '<div class="stage"></div>' : `<div class="body">${s.body}</div>`}<div class="foot">${s.foot}</div>`;
+    if (before === "ask" && screen === "done") view.firstElementChild.style.minHeight = `${head}px`; // the question becomes the answer in place
+    steps.classList.toggle("on", !!s.step); if (s.step) steps.style.setProperty("--p", `${s.step * 25}%`);
+    if (old && fresh && screen !== before && !still.matches) {
+      room.querySelectorAll(".out").forEach((x) => x.remove()); view.classList.add("in"); old.classList.add("out");
+      setTimeout(() => { old.inert = true; [old, ...old.querySelectorAll("[data-a],[data-f]")].forEach((x) => { delete x.dataset.a; delete x.dataset.f; }); }); // after this click has been heard by everyone
+      setTimeout(() => old.remove(), 260); const gone = view; setTimeout(() => gone.classList.remove("in"), 900); old.before(view);
+    } else if (old) { old.hidden = true; old.before(view); setTimeout(() => old.remove()); } else room.append(view); // gone only after the tap on it has run its course
+    buttons(); if (!s.glass) return;
+    way ??= dial(room.querySelector(".sun")); const place = () => { const st = view.querySelector(".stage"); if (st.moveBefore && way.set.isConnected) st.moveBefore(way.set, null); else st.append(way.set); }, had = way.set.isConnected && !!way.set.closest(".view");
+    if (had) glide(place); else { place(); if (old && !still.matches) way.set.animate([{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], { duration: 620, easing: "cubic-bezier(.22,1,.36,1)" }); }
+    way.show(s.glass); way.here(); way.mode(s.mode ?? "rest", { shut, cold: s.cold, live: s.live });
   }
-  el.addEventListener("click", (e) => { const a = e.target.closest("[data-a]")?.dataset.a; if (a) { acts[a](); draw(); } });
-  el.addEventListener("submit", async (e) => {
-    e.preventDefault(); if (sending) return; sending = true;
-    const f = e.target, b = f.querySelector("button:not([type])"); b.disabled = true; if (b.className === "tap") way.go();
-    const problem = await forms[f.dataset.f](new FormData(f)); sending = false;
-    if (problem) { f.querySelector(".err").textContent = problem; b.disabled = false; if (b.className === "tap") { way.back(); f.classList.add("tapped"); f.scrollIntoView({ block: "nearest" }); } } else draw();
+  el.addEventListener("click", (e) => {
+    listen(); const l = e.target.closest(".tapf"), b = e.target.closest("button"); if (l && e.target !== l) return; // the switch's own click, right after the finger's
+    const a = b?.dataset.a; if (a) { acts[a](); draw(); } else if (l && b?.form && !b.disabled) b.form.requestSubmit(b); // under a label a button does not send its form by itself
   });
-  addEventListener("lang", draw);
-  if (!demo) bioReady().then((y) => { canBio = y; if (y && screen === "home") draw(); });
-  way = plain ? null : makeWay(); start(); draw(); // made early, so its pictures are here before the first question
+  el.addEventListener("touchstart", () => {}, { passive: true }); // Safari shows a pressed button only on a page that listens for touches
+  el.addEventListener("submit", async (e) => {
+    e.preventDefault(); if (sending || !e.target.dataset.f) return; sending = true;
+    const f = e.target, b = f.querySelector("button:not([type])"), turns = b.classList.contains("tap"); b.disabled = true; if (turns) way.go();
+    const problem = await forms[f.dataset.f](new FormData(f)); sending = false;
+    if (!problem) return draw();
+    const show = () => { f.querySelector(".err").textContent = problem; if (turns) f.classList.add("tapped"); }; b.disabled = false; if (turns) way.back(); if (f.querySelector(".set")) glide(show); else show();
+  });
+  addEventListener("lang", () => draw(false));
+  if (!demo) bioReady().then((y) => { canBio = y; if (y && screen === "home") draw(false); });
+  start(); draw(false);
   return { restart: start, pk: key?.pk };
 }

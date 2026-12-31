@@ -2,21 +2,21 @@
 <meta name="description" content="A vault on the QMS testnet with its wallet key published. Try to take the coins without the phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="Here is the key. Take the money."><meta property="og:description" content="A vault on the QMS testnet with its wallet key published. Without the phone, nothing leaves.">
-<meta property="og:url" content="https://quold.vercel.app/challenge"><meta property="og:type" content="website"><meta property="og:image" content="https://quold.vercel.app/share.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://quold.vercel.app/challenge"><meta property="og:type" content="website"><meta property="og:image" content="https://quold.vercel.app/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/challenge.css"></head><body>
-<main><section id="take"><div class="vault apart rob">
+<main><section id="take"><div class="vault room rob"><i class="sky"></i><i class="sun"></i><i class="grain"></i>
   <div class="l"><div class="mark"></div><h1 data-tr="Anahtar burada.&#10;Parayı al.">Here is the key.&#10;Take the money.</h1>
     <p data-tr="Bu kasanın cüzdan anahtarı herkese açık. Sıradan bir cüzdanda hırsıza bu kadarı yeter.">The wallet key of this vault is public. With an ordinary wallet it is all a thief needs.</p>
-    <code class="key" id="key"></code><div><button type="button" id="copy"></button></div></div>
-  <div class="r"><div id="door"><div class="big" id="money"></div><p id="still"></p><ul id="tries"></ul></div></div></div><div id="lang"></div></section>
+    <code class="key" id="key"></code><div><button type="button" class="main" id="copy"></button></div></div>
+  <div class="r"><div class="stage"></div><p id="still"></p><ul id="tries"></ul></div></div><div id="lang"></div></section>
 
 <section id="hand"><div class="wide"><h2 data-tr="Kendi aracınla dene">Use your own tools</h2>
   <p data-tr="Düğmeler gerçek sözleşmeye sorar ve onun cevabını gösterir. İstersen anahtarı kendi programına al, işlemi kendin gönder. Bu cüzdana para yollama, anahtarı herkeste var.">The buttons ask the real contract and show its answer. You can also take the key into your own program and send the transactions yourself. Do not send money to this wallet: everyone has its key.</p>
   <dl><dt data-tr="Kasa sözleşmesi">Vault contract</dt><dd><code><a id="contract" target="_blank" rel="noopener"></a></code></dd><dt data-tr="Cüzdan adresi">Wallet address</dt><dd><code><a id="wallet" target="_blank" rel="noopener"></a></code></dd><dt data-tr="Ağ adresi">Network address</dt><dd><code id="rpc"></code></dd><dt data-tr="Zincir numarası">Chain ID</dt><dd><code id="chain"></code></dd></dl></div></section>
 
-<section id="open"><div class="wide"><h2 data-tr="Kilitli kutu değil">Not a sealed box</h2>
+<section id="open"><div class="wide"><img src="./src/dial/both.webp" alt="" width="720" height="720" loading="lazy"><h2 data-tr="Kilitli kutu değil">Not a sealed box</h2>
   <p data-tr="Telefon da imzalayınca para çıkıyor. 27 Aralık 2026’da bu kasadan iki anahtarla 0,1 QMS çekildi.">When the phone signs too, money leaves. On 27 December 2026 both keys took 0.1 QMS out of this vault.</p>
   <p><a id="proof" target="_blank" rel="noopener" data-tr="O işlemi gör">See that transaction</a></p></div></section></main>
 <footer><div class="wide"><p data-tr="QMS test ağında bir prototip. Sözleşme bağımsız denetimden geçmedi. Parayı telefonsuz çıkarabilirsen nasıl yaptığını yaz.">A prototype on the QMS testnet. The contract has not been independently audited. If you get the money out without the phone, tell us how.</p>

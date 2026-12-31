@@ -2,18 +2,20 @@
 <meta name="description" content="Quold is a vault on the QMS network. Small payments leave with your wallet alone. Large ones also need a quantum-resistant key on your phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="Quold: two keys, one vault"><meta property="og:description" content="A vault on QMS. Small payments leave with your wallet alone. Large ones also need a quantum-resistant key on your phone.">
-<meta property="og:url" content="https://quold.vercel.app/"><meta property="og:type" content="website"><meta property="og:image" content="https://quold.vercel.app/share.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://quold.vercel.app/"><meta property="og:type" content="website"><meta property="og:image" content="https://quold.vercel.app/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="preload" as="image" href="./src/dial/face.webp"><link rel="preload" as="image" href="./src/dial/side.webp"><link rel="preload" as="image" href="./src/dial/shadow.webp">
 <link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/site.css"></head><body>
-<section id="open"><div id="lock">
-  <div class="s l"><i class="bg"></i><header><a class="brand" href="#open"><svg viewBox="0 0 93.6 27.5" role="img" aria-label="Quold"><path d="M0 0h24v5h-24zM0 5h5v19h-5zM19 5h5v11h-5zM5 19h11v5h-11zM30.4 7h5v17h-5zM41.4 7h5v17h-5zM35.4 19h6v5h-6zM49.8 7h16v5h-16zM49.8 19h16v5h-16zM49.8 12h5v7h-5zM60.8 12h5v7h-5zM69.2 0h5v24h-5zM77.6 7h16v5h-16zM77.6 19h16v5h-16zM77.6 12h5v7h-5zM88.6 0h5v7h-5zM88.6 12h5v7h-5z"/><path class="k" d="M19 19h8v8h-8z"/></svg></a></header><p class="small" data-tr="Büyük bir çıkış için cüzdanın da telefonun da imzalar.">Large payments need your wallet and your phone.</p><h1 class="big"><span id="w1">One</span><br><span id="w3">key</span></h1><div class="lit" aria-hidden="true"><div><div><div></div></div></div></div></div>
-  <div class="s r"><i class="bg"></i><div class="small"><button type="button" id="join">Add the phone</button></div><div class="big" id="w2">won’t do</div></div>
-  <div id="lang"></div>
-</div></section>
+<section id="open"><div id="lock" class="room"><i class="sky"></i><i class="sun"></i><i class="grain"></i><div class="in">
+  <header><a class="brand" href="#open"><svg viewBox="0 0 93.6 27.5" role="img" aria-label="Quold"><path d="M0 0h24v5h-24zM0 5h5v19h-5zM19 5h5v11h-5zM5 19h11v5h-11zM30.4 7h5v17h-5zM41.4 7h5v17h-5zM35.4 19h6v5h-6zM49.8 7h16v5h-16zM49.8 19h16v5h-16zM49.8 12h5v7h-5zM60.8 12h5v7h-5zM69.2 0h5v24h-5zM77.6 7h16v5h-16zM77.6 19h16v5h-16zM77.6 12h5v7h-5zM88.6 0h5v7h-5zM88.6 12h5v7h-5z"/><path class="k" d="M19 19h8v8h-8z"/></svg></a><div id="lang"></div></header>
+  <div class="say"><h1 id="w"><span>One<br>key<br>won’t do</span></h1><p data-tr="Büyük bir çıkış için cüzdanın da telefonun da imzalar.">Large payments need your wallet and your phone.</p></div>
+  <div class="stage"></div>
+  <div class="do"><a class="btn main" href="#try" data-tr="Kendin dene">Try it yourself</a><button type="button" class="soft" id="join">Add the phone</button></div>
+</div></div></section>
 
 <section id="quantum"><canvas aria-hidden="true"></canvas><div class="txt">
-  <h2 id="qh"></h2><p id="qp"></p><button type="button" id="break"></button></div></section>
+  <h2 id="qh"></h2><p id="qp"></p><button type="button" class="main" id="break"></button></div></section>
 
 <section id="take"><div class="wide"><h2 data-tr="Anahtar burada.&#10;Parayı al.">Here is the key.&#10;Take the money.</h2>
   <p data-tr="Bu, test ağındaki bir kasanın cüzdan anahtarı. Sıradan bir cüzdanda hırsıza bu kadarı yeter. Burada telefon imzası da gerekiyor.">This is the wallet key of a vault on the testnet. With an ordinary wallet it is all a thief needs. Here the phone has to sign too.</p>
@@ -24,12 +26,12 @@
   <div class="bench"><div id="demo-vault"></div><div class="case"><div id="demo-phone"></div></div></div>
   <div class="wide live" id="go" hidden><h3 data-tr="Kendi cüzdanınla dene">Now with your own wallet</h3>
     <p data-tr="Aynı kasa QMS test ağında çalışıyor. Test parası bedava. Bir bilgisayar, cüzdan eklentisi ve telefonun yeter.">The same vault runs on the QMS testnet, where coins are free. You need a computer with a wallet extension, and your phone.</p>
-    <div class="acts"><a class="btn" href="./app.html" data-tr="Kasanı aç">Open your vault</a><a href="https://faucet.testnet.qms.finance" target="_blank" rel="noopener" data-tr="Test parası al">Get test coins</a><a class="contract" target="_blank" rel="noopener" data-tr="Sözleşmeyi gör">See the contract</a></div></div></section>
+    <div class="acts"><a class="btn main" href="./app.html" data-tr="Kasanı aç">Open your vault</a><a href="https://faucet.testnet.qms.finance" target="_blank" rel="noopener" data-tr="Test parası al">Get test coins</a><a class="contract" target="_blank" rel="noopener" data-tr="Sözleşmeyi gör">See the contract</a></div></div></section>
 
 <section id="who"><div class="wide"><h2 data-tr="Tek anahtar kasayı yalnızca sıkılaştırır">One key can only make it tighter</h2>
-  <dl><dt data-tr="Sadece cüzdan">Wallet alone</dt><dd data-tr="Günlük harçlık kadar gönderir. Sınırı düşürür, kasayı dondurur.">Sends up to the daily allowance. Lowers the limit, freezes the vault.</dd>
-  <dt data-tr="Sadece telefon">Phone alone</dt><dd data-tr="Para gönderemez. İmzasıyla kasayı dondurabilir.">Cannot send anything. Its signature can freeze the vault.</dd>
-  <dt data-tr="İkisi birlikte">Both together</dt><dd data-tr="Her tutarı gönderir, sınırı yükseltir, donmayı çözer, telefonu değiştirir.">Send any amount, raise the limit, unfreeze, move to a new phone.</dd></dl></div></section>
+  <div class="three"><div><img src="./src/dial/one.webp" alt="" width="720" height="720" loading="lazy"><h3 data-tr="Sadece cüzdan">Wallet alone</h3><p data-tr="Günlük harçlık kadar gönderir. Sınırı düşürür, kasayı dondurur.">Sends up to the daily allowance. Lowers the limit, freezes the vault.</p></div>
+  <div><img src="./src/dial/two.webp" alt="" width="720" height="720" loading="lazy"><h3 data-tr="Sadece telefon">Phone alone</h3><p data-tr="Para gönderemez. İmzasıyla kasayı dondurabilir.">Cannot send anything. Its signature can freeze the vault.</p></div>
+  <div><img src="./src/dial/both.webp" alt="" width="720" height="720" loading="lazy"><h3 data-tr="İkisi birlikte">Both together</h3><p data-tr="Her tutarı gönderir, sınırı yükseltir, donmayı çözer, telefonu değiştirir.">Send any amount, raise the limit, unfreeze, move to a new phone.</p></div></div></div></section>
 
 <section id="thief"><div class="wide"><h2 data-tr="Hırsız inat ederse">When the thief keeps trying</h2>
   <dl><dt data-tr="Küçük küçük çekerse?">Takes it bit by bit?</dt><dd data-tr="Her çekim harçlıktan düşer. Hangi 24 saate bakarsan bak, telefonsuz çıkan para sınırı geçmez.">Every payment counts. In any 24 hours, what leaves without the phone never passes the limit.</dd>

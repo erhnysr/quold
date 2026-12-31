@@ -4,12 +4,15 @@ import { bytesToHex, createPublicClient, formatEther, http, keccak256 } from "vi
 import { brand } from "./brand.js";
 import { abi, reasonOf } from "./chain.js";
 import { digest, esc, keyOf, net, newId, random, sign, t } from "./core.js";
+import { dial } from "./dial.js";
 import { langSwitch, pageWords } from "./lang.js";
 import { openVault } from "./open-vault.js";
+import { MARK, number } from "./signs.js";
 
 const $ = (i) => document.getElementById(i), { key, owner } = openVault;
 const pub = createPublicClient({ transport: http(net.rpc) }), where = { chainId: net.id, vault: net.vault };
 let v = null, busy = "", copied = false; const answers = {};
+const box = document.querySelector(".rob"), way = dial(box.querySelector(".sun"), { quiet: true }); box.querySelector(".stage").append(way.set); way.here();
 
 const fresh = () => ({ id: newId(), deadline: BigInt(Math.floor(Date.now() / 1000) + 600) });
 const stranger = () => { const k = keyOf(random(32)); return { pk: bytesToHex(k.publicKey), sign: (hash) => sign(hash, k.secretKey) }; };
@@ -41,11 +44,12 @@ async function attempt(k) {
     catch (e) { answers[k] = { why: reasonOf(e), blockNumber }; }
   } catch { answers[k] = { why: "Unknown" }; }
   busy = ""; draw();
-  if (answers[k].why !== "Unknown" && !answers[k].open) $("door").animate?.([{ transform: "none" }, { transform: "translate3d(-7px,0,0)" }, { transform: "translate3d(5px,0,0)" }, { transform: "none" }], { duration: matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 260, easing: "ease-out" });
+  if (answers[k].why !== "Unknown" && !answers[k].open) way.refuse(); // it gives a little and falls back
 }
 function draw() {
-  $("money").innerHTML = v ? `${esc((+formatEther(v.balance)).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 4 }))} <small>QMS</small>` : "…";
-  $("still").textContent = !v ? t("Asking the network.", "Ağa soruluyor.") : v.balance ? t("Test coins, still in the vault.", "Test parası, hâlâ kasada.") : t("The vault is empty.", "Kasa boş.");
+  const sum = v && esc((+formatEther(v.balance)).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 4 }));
+  $("still").innerHTML = `<b id="money">${v ? `${sum} QMS` : "…"}</b> ${!v ? t("Asking the network.", "Ağa soruluyor.") : v.balance ? t("in test coins, still in the vault.", "test parası, hâlâ kasada.") : t("The vault is empty.", "Kasa boş.")}`;
+  way.show(v ? number(sum, "QMS") : MARK); way.mode(Object.values(answers).some((a) => a.open) ? "open" : v?.frozen ? "open" : busy ? "wait" : "hold", { cold: v?.frozen });
   $("copy").textContent = copied ? t("Copied", "Kopyalandı") : t("Copy the key", "Anahtarı kopyala");
   $("tries").innerHTML = Object.entries(label()).map(([k, [name, how]]) => { const a = answers[k];
     return `<li><button type="button" data-k="${k}" ${busy ? "disabled" : ""}><span>${name}</span><span>${busy === k ? t("Asking", "Soruluyor") : a ? t("Again", "Tekrar") : t("Try", "Dene")}</span></button>
