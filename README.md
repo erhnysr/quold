@@ -1,4 +1,4 @@
-![Quold](web/public/share.png)
+![Quold](web/public/share.jpg)
 
 # Quold
 
@@ -34,7 +34,9 @@ What both keys signed can be sent by any address, so draining the wallet's gas d
 
 `web/app.html` runs next to the wallet. `web/phone.html` runs on the phone: it makes the key, keeps it encrypted under a passcode, and can open it with Face ID or a fingerprint through a passkey (WebAuthn `prf`). The key never leaves the phone.
 
-To approve, you push a metal key into its slot. It was ray marched once, ahead of time, by `web/art`; the page only moves and fades the finished pictures, so it keeps up with a finger on a slow phone too.
+To approve, you turn the dial of a vault to its end. The metal was drawn once, ahead of time, by `web/art/dial.py`; the page only turns and moves the finished pictures, and a small shader (`web/src/light.js`) decides how much of the light around it has arrived. The dial next to the wallet follows the one on the phone.
+
+The clicks are worked out in the browser from the way small metal parts ring (`web/src/feel.js`), there are no recordings. On an iPhone the taps in the hand come from the system's own switch control, an idea worked out in detail by [haptick](https://github.com/jcruzfff/haptick).
 
 The two pages talk through a small mailbox (`web/relay`). Messages are sealed with AES-GCM under a key that travels only in the QR code, so the mailbox cannot read or change them. If it lies or goes down, requests stop arriving; it cannot move money.
 
