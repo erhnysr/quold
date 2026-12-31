@@ -10,7 +10,7 @@ h2{font-size:clamp(40px,5.4vw,92px)}
 .in header{grid-area:head;display:flex;align-items:center;justify-content:space-between}.in .brand svg{height:clamp(28px,2.4vw,38px)}
 .in .say{grid-area:say;align-self:end}.in .stage{grid-area:dial;margin:0 -5vw 0 0;min-height:0}.in .do{grid-area:do;display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(20px,4vh,40px)}
 .in .set{--u:min(310px,33cqh,31cqw);top:50%}
-.in h1{display:grid;font-size:clamp(64px,min(10.4vw,20svh),204px);letter-spacing:-.06em;line-height:.88}.in h1 span{grid-area:1/1}html[lang=en] .in h1{line-height:.96}
+.in h1{display:grid;white-space:nowrap;font-size:clamp(64px,min(10.4vw,20svh),204px);letter-spacing:-.06em;line-height:.88}.in h1 span{grid-area:1/1}html[lang=en] .in h1{line-height:.96}@media(min-width:821px){html[lang=en] .in h1{font-size:clamp(64px,min(8.8vw,18.5svh),164px)}}
 .in .say p{margin-top:clamp(26px,4.6vh,44px);font-size:clamp(17px,1.5vw,22px);line-height:1.4;max-width:30ch;transition:color .5s}.day .say p{color:#fff}
 
 #quantum{position:relative;height:100svh;min-height:620px;background:var(--d);color:#fff;overflow:hidden}
